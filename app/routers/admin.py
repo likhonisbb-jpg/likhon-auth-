@@ -15,6 +15,7 @@ from app.models import (
     AppVariable,
     AuditLog,
     Blacklist,
+    ClientSession,
     License,
     Subscription,
     User,
@@ -409,6 +410,8 @@ def delete_subscription(sub_id: int, db: Session = Depends(get_db)):
     sub = db.query(Subscription).filter(Subscription.id == sub_id).first()
     if not sub:
         raise HTTPException(status_code=404, detail="Subscription not found.")
+    db.query(License).filter(License.subscription_id == sub_id).update({License.subscription_id: None})
+    db.query(User).filter(User.subscription_id == sub_id).update({User.subscription_id: None})
     db.delete(sub)
     db.commit()
     return {"success": True, "message": "Subscription deleted."}
@@ -546,8 +549,15 @@ def reset_license_hwid(license_id: int, db: Session = Depends(get_db)):
     if not lic:
         raise HTTPException(status_code=404, detail="License not found.")
     lic.hwid = None
+    lic.ip = None
+    lic.used_by = None
+    if lic.status == "used":
+        lic.status = "unused"
+        lic.used_at = None
+        lic.expires_at = None
+    db.query(ClientSession).filter(ClientSession.license_id == license_id).delete()
     db.commit()
-    return {"success": True, "message": f"HWID reset for license '{lic.key}'."}
+    return {"success": True, "message": f"MAC / HWID reset for license '{lic.key}'."}
 
 
 @router.delete("/licenses/{license_id}", dependencies=[Depends(require_admin)])
@@ -555,9 +565,38 @@ def delete_license(license_id: int, db: Session = Depends(get_db)):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found.")
+    db.query(ClientSession).filter(ClientSession.license_id == license_id).update({ClientSession.license_id: None})
     db.delete(lic)
     db.commit()
     return {"success": True, "message": "License deleted."}
+
+
+@router.post("/apps/{app_id}/licenses/reset-all", dependencies=[Depends(require_admin)])
+def reset_all_licenses(app_id: int, db: Session = Depends(get_db)):
+    """Reset MAC / HWID on all licenses for an application."""
+    licenses = db.query(License).filter(License.app_id == app_id).all()
+    count = 0
+    for lic in licenses:
+        lic.hwid = None
+        lic.ip = None
+        lic.used_by = None
+        if lic.status == "used":
+            lic.status = "unused"
+            lic.used_at = None
+            lic.expires_at = None
+        count += 1
+    db.query(ClientSession).filter(ClientSession.app_id == app_id).delete()
+    db.commit()
+    return {"success": True, "message": f"Reset MAC / HWID for {count} license(s)."}
+
+
+@router.delete("/apps/{app_id}/licenses/delete-all", dependencies=[Depends(require_admin)])
+def delete_all_licenses(app_id: int, db: Session = Depends(get_db)):
+    """Delete all license keys for an application."""
+    db.query(ClientSession).filter(ClientSession.app_id == app_id).update({ClientSession.license_id: None})
+    deleted = db.query(License).filter(License.app_id == app_id).delete()
+    db.commit()
+    return {"success": True, "message": f"Deleted {deleted} license key(s)."}
 
 
 # =============================================================================
@@ -727,6 +766,7 @@ def delete_user(user_id: int, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
+    db.query(ClientSession).filter(ClientSession.user_id == user_id).update({ClientSession.user_id: None})
     db.delete(user)
     db.commit()
     return {"success": True, "message": "User deleted."}

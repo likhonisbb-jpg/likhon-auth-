@@ -884,6 +884,11 @@ def client_sheet_auth(
         return ClientResponse(success=False, message="HWID is required for this application.")
 
     if lic.status == "unused":
+        if payload.auto_login:
+            return ClientResponse(
+                success=False,
+                message="License was reset. Please enter your license key again.",
+            )
         lic.status = "used"
         lic.used_at = now
         lic.hwid = hwid
@@ -892,14 +897,19 @@ def client_sheet_auth(
     else:
         if app.hwid_lock:
             if lic.hwid is None:
+                if payload.auto_login:
+                    return ClientResponse(
+                        success=False,
+                        message="MAC / HWID was reset. Please enter your license key again.",
+                    )
                 lic.hwid = hwid
             elif lic.hwid != hwid:
                 _record_event(
                     db, background_tasks, app, "sheet_auth",
-                    f"HWID mismatch for `{lic.key}`.", False,
+                    f"MAC / HWID mismatch for `{lic.key}`.", False,
                     username=lic.key, ip=client_ip, hwid=hwid,
                 )
-                return ClientResponse(success=False, message="HWID mismatch. Contact support to reset your HWID.")
+                return ClientResponse(success=False, message="MAC / HWID mismatch. Contact support to reset.")
         lic.ip = client_ip
 
     db.commit()

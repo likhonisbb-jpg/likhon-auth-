@@ -457,6 +457,8 @@
               <button class="btn btn-light" onclick="openAddLicenseModal()">+ Add License</button>
               <button class="btn" onclick="refreshAll()">Refresh</button>
               <button class="btn btn-cyan" onclick="copyAllUnusedKeys()">Copy Unused</button>
+              <button class="btn" onclick="resetAllLicenses()">Reset All</button>
+              <button class="btn btn-red" onclick="deleteAllLicenses()">Delete All</button>
             </div>
             <div class="search-box">
               <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -485,7 +487,7 @@
                   <th>Subscription</th>
                   <th>Duration</th>
                   <th>Used By</th>
-                  <th>HWID</th>
+                  <th>MAC / HWID</th>
                   <th>Note</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
@@ -887,6 +889,24 @@
     </div>
   </div>
 
+  <!-- Reusable In-Page Confirm / Prompt Modal (never blocked by browser confirm/prompt) -->
+  <div id="actionModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:400px;">
+      <div class="card-head">
+        <h3 id="actionModalTitle">Confirm</h3>
+        <button class="btn btn-sm" onclick="resolveActionModal(null)">Close</button>
+      </div>
+      <p id="actionModalDesc" style="font-size:13px; color:var(--muted); margin-bottom:14px;"></p>
+      <div id="actionModalInputWrap" class="field hidden" style="margin-bottom:14px;">
+        <input id="actionModalInput" type="text" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="resolveActionModal(null)">Cancel</button>
+        <button id="actionModalOkBtn" class="btn btn-light" onclick="confirmActionModal()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <button class="fab-info" onclick="openModal('guideModal')" title="Security Guide">?</button>
   <div id="toastContainer" class="toast-container"></div>
 
@@ -944,6 +964,51 @@
     function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
     function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
     function setLicDays(d) { document.getElementById("licDays").value = d; }
+
+    // Safe in-page modal replacements for confirm() and prompt()
+    let _modalResolver = null;
+    let _modalMode = "confirm";
+    function askConfirm(title, desc, danger = false) {
+      return new Promise((resolve) => {
+        _modalResolver = resolve;
+        _modalMode = "confirm";
+        document.getElementById("actionModalTitle").textContent = title;
+        document.getElementById("actionModalDesc").textContent = desc;
+        document.getElementById("actionModalInputWrap").classList.add("hidden");
+        const okBtn = document.getElementById("actionModalOkBtn");
+        okBtn.textContent = danger ? "Yes, Delete" : "Confirm";
+        okBtn.className = danger ? "btn btn-red" : "btn btn-light";
+        openModal("actionModal");
+      });
+    }
+    function askPrompt(title, desc, defaultVal = "") {
+      return new Promise((resolve) => {
+        _modalResolver = resolve;
+        _modalMode = "prompt";
+        document.getElementById("actionModalTitle").textContent = title;
+        document.getElementById("actionModalDesc").textContent = desc;
+        const wrap = document.getElementById("actionModalInputWrap");
+        const inp = document.getElementById("actionModalInput");
+        wrap.classList.remove("hidden");
+        inp.value = defaultVal;
+        const okBtn = document.getElementById("actionModalOkBtn");
+        okBtn.textContent = "Apply";
+        okBtn.className = "btn btn-light";
+        openModal("actionModal");
+        setTimeout(() => inp.focus(), 30);
+      });
+    }
+    function resolveActionModal(val) {
+      closeModal("actionModal");
+      if (_modalResolver) { const fn = _modalResolver; _modalResolver = null; fn(val); }
+    }
+    function confirmActionModal() {
+      if (_modalMode === "prompt") {
+        resolveActionModal(document.getElementById("actionModalInput").value);
+      } else {
+        resolveActionModal(true);
+      }
+    }
 
     async function api(path, options = {}) {
       const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
@@ -1219,19 +1284,24 @@
     });
 
     async function regenerateSecret() {
-      if (!confirm("Rotate secret key? Clients must use the new secret.")) return;
-      const data = await api(`/api/admin/apps/${currentAppId}/regenerate-secret`, { method: "POST" });
-      secretVisible = true;
-      toast(data.message);
-      await loadApps();
+      try {
+        if (!(await askConfirm("Rotate Secret Key", "Existing clients using the old secret will need to be updated."))) return;
+        const data = await api(`/api/admin/apps/${currentAppId}/regenerate-secret`, { method: "POST" });
+        secretVisible = true;
+        toast(data.message);
+        await loadApps();
+      } catch (err) { toast(err.message, true); }
     }
 
     async function deleteCurrentApp() {
-      if (!confirm("Delete this app and ALL its keys, users, and logs?")) return;
-      const data = await api(`/api/admin/apps/${currentAppId}`, { method: "DELETE" });
-      currentAppId = null;
-      toast(data.message);
-      await loadApps();
+      try {
+        if (!(await askConfirm("Delete Application", "Permanently delete this app/sheet and ALL its keys, users, and logs?", true))) return;
+        const data = await api(`/api/admin/apps/${currentAppId}`, { method: "DELETE" });
+        currentAppId = null;
+        toast(data.message);
+        await loadApps();
+        await loadLicenses();
+      } catch (err) { toast(err.message, true); }
     }
 
     // ==================== LICENSES ====================
@@ -1285,7 +1355,7 @@
           <td>${esc(l.subscription)}</td>
           <td>${l.lifetime ? '<span class="tag tag-cyan">Lifetime</span>' : l.duration_days + 'd'}</td>
           <td>${esc(l.used_by || '—')}</td>
-          <td><code style="color:var(--muted);">${l.hwid ? esc(l.hwid.slice(0, 14)) + '…' : '—'}</code></td>
+          <td><code style="color:var(--muted);">${l.hwid ? esc(l.hwid.length > 20 ? l.hwid.slice(0, 20) + '…' : l.hwid) : '—'}</code></td>
           <td style="color:var(--muted);">${esc(l.note || '—')}</td>
           <td style="text-align:right;">
             <button class="btn btn-sm" onclick="copyText('${esc(l.key)}')">Copy</button>
@@ -1328,27 +1398,53 @@
     }
 
     async function banLicense(id) {
-      const reason = prompt("Ban reason:", "Violated terms");
-      if (reason === null) return;
-      await api(`/api/admin/licenses/${id}/ban`, { method: "POST", body: JSON.stringify({ reason: reason || "Banned" }) });
-      toast("License banned.");
-      await loadLicenses();
+      try {
+        const reason = await askPrompt("Ban License Key", "Enter ban reason:", "Violated terms");
+        if (reason === null) return;
+        await api(`/api/admin/licenses/${id}/ban`, { method: "POST", body: JSON.stringify({ reason: reason || "Banned" }) });
+        toast("License banned.");
+        await loadLicenses();
+      } catch (err) { toast(err.message, true); }
     }
     async function unbanLicense(id) {
-      await api(`/api/admin/licenses/${id}/unban`, { method: "POST" });
-      toast("License unbanned.");
-      await loadLicenses();
+      try {
+        await api(`/api/admin/licenses/${id}/unban`, { method: "POST" });
+        toast("License unbanned.");
+        await loadLicenses();
+      } catch (err) { toast(err.message, true); }
     }
     async function resetLicenseHwid(id) {
-      await api(`/api/admin/licenses/${id}/reset-hwid`, { method: "POST" });
-      toast("License HWID reset.");
-      await loadLicenses();
+      try {
+        await api(`/api/admin/licenses/${id}/reset-hwid`, { method: "POST" });
+        toast("License MAC / HWID reset.");
+        await loadLicenses();
+      } catch (err) { toast(err.message, true); }
     }
     async function deleteLicense(id) {
-      if (!confirm("Delete this license key?")) return;
-      await api(`/api/admin/licenses/${id}`, { method: "DELETE" });
-      toast("License deleted.");
-      await loadLicenses();
+      try {
+        if (!(await askConfirm("Delete License Key", "Are you sure you want to permanently delete this key?", true))) return;
+        await api(`/api/admin/licenses/${id}`, { method: "DELETE" });
+        toast("License deleted.");
+        await loadLicenses();
+      } catch (err) { toast(err.message, true); }
+    }
+    async function resetAllLicenses() {
+      if (!currentAppId) return;
+      try {
+        if (!(await askConfirm("Reset All Licenses", "Reset MAC / HWID for every license in this app?"))) return;
+        const data = await api(`/api/admin/apps/${currentAppId}/licenses/reset-all`, { method: "POST" });
+        toast(data.message);
+        await loadLicenses();
+      } catch (err) { toast(err.message, true); }
+    }
+    async function deleteAllLicenses() {
+      if (!currentAppId) return;
+      try {
+        if (!(await askConfirm("Delete ALL Licenses", "Permanently delete ALL license keys in this app?", true))) return;
+        const data = await api(`/api/admin/apps/${currentAppId}/licenses/delete-all`, { method: "DELETE" });
+        toast(data.message);
+        await loadLicenses();
+      } catch (err) { toast(err.message, true); }
     }
 
     // ==================== USERS ====================
@@ -1423,30 +1519,40 @@
     });
 
     async function banUser(id) {
-      const reason = prompt("Ban reason:", "Violated terms");
-      if (reason === null) return;
-      await api(`/api/admin/users/${id}/ban`, { method: "POST", body: JSON.stringify({ reason: reason || "Banned" }) });
-      toast("User banned."); await loadUsers();
+      try {
+        const reason = await askPrompt("Ban User", "Enter ban reason:", "Violated terms");
+        if (reason === null) return;
+        await api(`/api/admin/users/${id}/ban`, { method: "POST", body: JSON.stringify({ reason: reason || "Banned" }) });
+        toast("User banned."); await loadUsers();
+      } catch (err) { toast(err.message, true); }
     }
     async function unbanUser(id) {
-      await api(`/api/admin/users/${id}/unban`, { method: "POST" });
-      toast("User unbanned."); await loadUsers();
+      try {
+        await api(`/api/admin/users/${id}/unban`, { method: "POST" });
+        toast("User unbanned."); await loadUsers();
+      } catch (err) { toast(err.message, true); }
     }
     async function resetUserHwid(id) {
-      await api(`/api/admin/users/${id}/reset-hwid`, { method: "POST" });
-      toast("User HWID reset."); await loadUsers();
+      try {
+        await api(`/api/admin/users/${id}/reset-hwid`, { method: "POST" });
+        toast("User MAC / HWID reset."); await loadUsers();
+      } catch (err) { toast(err.message, true); }
     }
     async function extendUser(id) {
-      const v = prompt("Days to extend (or type 'lifetime'):", "30");
-      if (!v) return;
-      const body = v.toLowerCase() === "lifetime" ? { set_lifetime: true } : { extend_days: Number(v) };
-      await api(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(body) });
-      toast("User expiry updated."); await loadUsers();
+      try {
+        const v = await askPrompt("Extend User Expiry", "Enter days to add (or type 'lifetime'):", "30");
+        if (!v) return;
+        const body = v.toLowerCase().trim() === "lifetime" ? { set_lifetime: true } : { extend_days: Number(v) };
+        await api(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+        toast("User expiry updated."); await loadUsers();
+      } catch (err) { toast(err.message, true); }
     }
     async function deleteUser(id) {
-      if (!confirm("Delete this user?")) return;
-      await api(`/api/admin/users/${id}`, { method: "DELETE" });
-      toast("User deleted."); await loadUsers();
+      try {
+        if (!(await askConfirm("Delete User", "Permanently delete this user?", true))) return;
+        await api(`/api/admin/users/${id}`, { method: "DELETE" });
+        toast("User deleted."); await loadUsers();
+      } catch (err) { toast(err.message, true); }
     }
 
     // ==================== SUBSCRIPTIONS, VARIABLES, BLACKLIST, LOGS ====================
@@ -1477,9 +1583,11 @@
     });
 
     async function deleteSub(id) {
-      if (!confirm("Delete subscription tier?")) return;
-      await api(`/api/admin/subscriptions/${id}`, { method: "DELETE" });
-      toast("Subscription deleted."); await loadSubscriptions();
+      try {
+        if (!(await askConfirm("Delete Subscription", "Delete this subscription tier?", true))) return;
+        await api(`/api/admin/subscriptions/${id}`, { method: "DELETE" });
+        toast("Subscription deleted."); await loadSubscriptions();
+      } catch (err) { toast(err.message, true); }
     }
 
     async function loadVariables() {
@@ -1515,8 +1623,10 @@
     });
 
     async function deleteVar(id) {
-      await api(`/api/admin/variables/${id}`, { method: "DELETE" });
-      toast("Variable deleted."); await loadVariables();
+      try {
+        await api(`/api/admin/variables/${id}`, { method: "DELETE" });
+        toast("Variable deleted."); await loadVariables();
+      } catch (err) { toast(err.message, true); }
     }
 
     async function loadBlacklist() {
@@ -1544,8 +1654,10 @@
     });
 
     async function removeBlacklist(id) {
-      await api(`/api/admin/blacklist/${id}`, { method: "DELETE" });
-      toast("Removed from blacklist."); await loadBlacklist();
+      try {
+        await api(`/api/admin/blacklist/${id}`, { method: "DELETE" });
+        toast("Removed from blacklist."); await loadBlacklist();
+      } catch (err) { toast(err.message, true); }
     }
 
     async function loadLogs() {

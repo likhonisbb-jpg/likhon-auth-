@@ -61,6 +61,7 @@ class ClientSheetAuthRequest(BaseModel):
     license_key: str = Field(..., min_length=4, max_length=64)
     hwid: Optional[str] = Field(default=None, max_length=255)
     version: Optional[str] = Field(default=None, max_length=32)
+    auto_login: bool = False
 
 
 # =============================================================================

@@ -7,13 +7,11 @@ load_dotenv(override=True)
 
 
 def _normalize_database_url(url: str) -> str:
-    """Normalize PostgreSQL URLs for SQLAlchemy 2.x compatibility.
-
-    Cloud providers (Render, Heroku, Neon, Supabase) sometimes provide
-    `postgres://` which SQLAlchemy 2.x requires to be `postgresql://`.
-    """
+    """Normalize PostgreSQL URLs for SQLAlchemy 2.x + psycopg2 compatibility."""
     if url.startswith("postgres://"):
-        return url.replace("postgres://", "postgresql://", 1)
+        return url.replace("postgres://", "postgresql+psycopg2://", 1)
+    if url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+psycopg2://", 1)
     return url
 
 
