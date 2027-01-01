@@ -21,6 +21,7 @@ git remote remove origin 2>nul
 git remote add origin https://github.com/likhonisbb-jpg/likhon-auth-.git
 git add .
 git commit -m "Deploy Likhon Auth"
+cmdkey /delete:git:https://github.com >nul 2>nul
 git push -u origin main --force
 
 echo.
