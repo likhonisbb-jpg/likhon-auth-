@@ -7,7 +7,8 @@ from datetime import timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.models import (
@@ -123,7 +124,32 @@ def _serialize_app(app: Application, db: Session) -> dict:
 @router.get("/apps", dependencies=[Depends(require_admin)])
 def list_apps(db: Session = Depends(get_db)):
     apps = db.query(Application).order_by(Application.created_at.desc()).all()
-    return {"success": True, "apps": [_serialize_app(a, db) for a in apps]}
+    user_counts = dict(
+        db.query(User.app_id, func.count(User.id)).group_by(User.app_id).all()
+    )
+    lic_counts = dict(
+        db.query(License.app_id, func.count(License.id)).group_by(License.app_id).all()
+    )
+    result = []
+    for app in apps:
+        result.append({
+            "id": app.id,
+            "app_name": app.app_name,
+            "owner_id": app.owner_id,
+            "secret_key": app.secret_key,
+            "version": app.version,
+            "download_url": app.download_url,
+            "enabled": app.enabled,
+            "hwid_lock": app.hwid_lock,
+            "discord_webhook": app.discord_webhook,
+            "sheet_id": app.sheet_id,
+            "sheet_script_url": app.sheet_script_url,
+            "key_prefix": app.key_prefix or "LIKHON-",
+            "created_at": fmt_dt(app.created_at),
+            "users_count": user_counts.get(app.id, 0),
+            "licenses_count": lic_counts.get(app.id, 0),
+        })
+    return {"success": True, "apps": result}
 
 
 @router.post("/apps", dependencies=[Depends(require_admin)])
@@ -452,7 +478,11 @@ def list_licenses(
     status_filter: Optional[str] = Query(default=None, alias="status"),
     db: Session = Depends(get_db),
 ):
-    q = db.query(License).filter(License.app_id == app_id)
+    q = (
+        db.query(License)
+        .options(joinedload(License.subscription))
+        .filter(License.app_id == app_id)
+    )
     if status_filter:
         q = q.filter(License.status == status_filter)
     licenses = q.order_by(License.created_at.desc()).limit(500).all()
@@ -629,6 +659,7 @@ def _serialize_user(user: User) -> dict:
 def list_users(app_id: int, db: Session = Depends(get_db)):
     users = (
         db.query(User)
+        .options(joinedload(User.subscription))
         .filter(User.app_id == app_id)
         .order_by(User.created_at.desc())
         .limit(500)
@@ -850,6 +881,7 @@ def remove_blacklist(entry_id: int, db: Session = Depends(get_db)):
 def list_variables(app_id: int, db: Session = Depends(get_db)):
     variables = (
         db.query(AppVariable)
+        .options(joinedload(AppVariable.user))
         .filter(AppVariable.app_id == app_id)
         .order_by(AppVariable.user_id.asc().nullsfirst(), AppVariable.name.asc())
         .all()
@@ -933,7 +965,7 @@ def list_recent_logs(
     db: Session = Depends(get_db),
 ):
     """Fetch recent activity logs across all apps or filtered by app_id."""
-    q = db.query(AuditLog)
+    q = db.query(AuditLog).options(joinedload(AuditLog.app))
     if app_id is not None:
         q = q.filter(AuditLog.app_id == app_id)
     logs = q.order_by(AuditLog.created_at.desc()).limit(limit).all()

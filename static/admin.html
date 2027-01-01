@@ -1059,9 +1059,13 @@
     }
 
     async function refreshAll() {
-      await loadApps();
-      await switchTab(currentTab);
-      toast("Refreshed.");
+      try {
+        if (currentTab === "licenses") await loadLicenses();
+        else if (currentTab === "users") await loadUsers();
+        else if (currentTab === "logs") await loadLogs();
+        else await loadApps();
+        toast("Refreshed.");
+      } catch (err) { toast(err.message, true); }
     }
 
     // ==================== TABS ====================
@@ -1317,24 +1321,26 @@
       renderLicenses();
     }
 
-    async function loadLicenses() {
-      if (!currentAppId) {
-        cachedLicenses = [];
-        document.getElementById("statTotalKeys").textContent = "0";
-        document.getElementById("statActiveKeys").textContent = "0";
-        document.getElementById("statBadKeys").textContent = "0";
-        document.getElementById("licCountText").textContent = "0 Licenses";
-        document.getElementById("licensesTbody").innerHTML = `<tr><td colspan="8" class="empty-state">No Application configured. <button onclick="openCreateAppModal()">Create your first app</button> to start generating keys.</td></tr>`;
-        return;
-      }
-      const data = await api(`/api/admin/apps/${currentAppId}/licenses`);
-      cachedLicenses = data.licenses;
+    function updateLicenseStatsUI() {
       const total = cachedLicenses.length;
       const active = cachedLicenses.filter(l => l.status === "unused" || l.status === "used").length;
       const bad = cachedLicenses.filter(l => l.status === "expired" || l.status === "banned").length;
       document.getElementById("statTotalKeys").textContent = total;
       document.getElementById("statActiveKeys").textContent = active;
       document.getElementById("statBadKeys").textContent = bad;
+    }
+
+    async function loadLicenses() {
+      if (!currentAppId) {
+        cachedLicenses = [];
+        updateLicenseStatsUI();
+        document.getElementById("licCountText").textContent = "0 Licenses";
+        document.getElementById("licensesTbody").innerHTML = `<tr><td colspan="8" class="empty-state">No Application configured. <button onclick="openCreateAppModal()">Create your first app</button> to start generating keys.</td></tr>`;
+        return;
+      }
+      const data = await api(`/api/admin/apps/${currentAppId}/licenses`);
+      cachedLicenses = data.licenses;
+      updateLicenseStatsUI();
       renderLicenses();
     }
 
@@ -1401,50 +1407,60 @@
       try {
         const reason = await askPrompt("Ban License Key", "Enter ban reason:", "Violated terms");
         if (reason === null) return;
+        const item = cachedLicenses.find(l => l.id === id);
+        if (item) { item.status = "banned"; item.ban_reason = reason || "Banned"; updateLicenseStatsUI(); renderLicenses(); }
         await api(`/api/admin/licenses/${id}/ban`, { method: "POST", body: JSON.stringify({ reason: reason || "Banned" }) });
         toast("License banned.");
-        await loadLicenses();
-      } catch (err) { toast(err.message, true); }
+      } catch (err) { toast(err.message, true); await loadLicenses(); }
     }
     async function unbanLicense(id) {
       try {
+        const item = cachedLicenses.find(l => l.id === id);
+        if (item) { item.status = item.hwid ? "used" : "unused"; item.ban_reason = null; updateLicenseStatsUI(); renderLicenses(); }
         await api(`/api/admin/licenses/${id}/unban`, { method: "POST" });
         toast("License unbanned.");
-        await loadLicenses();
-      } catch (err) { toast(err.message, true); }
+      } catch (err) { toast(err.message, true); await loadLicenses(); }
     }
     async function resetLicenseHwid(id) {
       try {
+        const item = cachedLicenses.find(l => l.id === id);
+        if (item) {
+          item.hwid = null; item.used_by = null;
+          if (item.status === "used") item.status = "unused";
+          updateLicenseStatsUI(); renderLicenses();
+        }
         await api(`/api/admin/licenses/${id}/reset-hwid`, { method: "POST" });
         toast("License MAC / HWID reset.");
-        await loadLicenses();
-      } catch (err) { toast(err.message, true); }
+      } catch (err) { toast(err.message, true); await loadLicenses(); }
     }
     async function deleteLicense(id) {
       try {
         if (!(await askConfirm("Delete License Key", "Are you sure you want to permanently delete this key?", true))) return;
+        cachedLicenses = cachedLicenses.filter(l => l.id !== id);
+        updateLicenseStatsUI(); renderLicenses();
         await api(`/api/admin/licenses/${id}`, { method: "DELETE" });
         toast("License deleted.");
-        await loadLicenses();
-      } catch (err) { toast(err.message, true); }
+      } catch (err) { toast(err.message, true); await loadLicenses(); }
     }
     async function resetAllLicenses() {
       if (!currentAppId) return;
       try {
         if (!(await askConfirm("Reset All Licenses", "Reset MAC / HWID for every license in this app?"))) return;
+        cachedLicenses.forEach(l => { l.hwid = null; l.used_by = null; if (l.status === "used") l.status = "unused"; });
+        updateLicenseStatsUI(); renderLicenses();
         const data = await api(`/api/admin/apps/${currentAppId}/licenses/reset-all`, { method: "POST" });
         toast(data.message);
-        await loadLicenses();
-      } catch (err) { toast(err.message, true); }
+      } catch (err) { toast(err.message, true); await loadLicenses(); }
     }
     async function deleteAllLicenses() {
       if (!currentAppId) return;
       try {
         if (!(await askConfirm("Delete ALL Licenses", "Permanently delete ALL license keys in this app?", true))) return;
+        cachedLicenses = [];
+        updateLicenseStatsUI(); renderLicenses();
         const data = await api(`/api/admin/apps/${currentAppId}/licenses/delete-all`, { method: "DELETE" });
         toast(data.message);
-        await loadLicenses();
-      } catch (err) { toast(err.message, true); }
+      } catch (err) { toast(err.message, true); await loadLicenses(); }
     }
 
     // ==================== USERS ====================
