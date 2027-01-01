@@ -1,0 +1,1 @@
+"""Likhon Auth application package."""

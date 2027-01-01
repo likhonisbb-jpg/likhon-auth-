@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Likhon Auth • Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070707;
+      --surface: #101010;
+      --surface-2: #151515;
+      --border: #2a2a2a;
+      --border-soft: rgba(255, 255, 255, 0.09);
+      --text: #fafafa;
+      --muted: #979797;
+      --dim: #666666;
+      --green: #69f0ae;
+      --red: #ff6b6b;
+      --amber: #f5a623;
+      --blue: #64b5f6;
+      --cyan: #67e8f9;
+      --radius: 13px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 'Inter', "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    a { color: inherit; text-decoration: none; }
+    code, pre { font-family: 'Fira Code', monospace; }
+    .hidden { display: none !important; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #070707; }
+    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 999px; }
+
+    /* Mouse Glow */
+    #mouseGlow {
+      position: fixed;
+      width: 400px;
+      height: 400px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.03), transparent 65%);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 0;
+    }
+
+    /* Brand */
+    .brand { display: inline-flex; align-items: center; gap: 10px; user-select: none; }
+    .brand-main { font-weight: 700; font-size: 15px; letter-spacing: 0.14em; color: #fafafa; }
+    .brand-div { width: 1px; height: 15px; background: rgba(255,255,255,0.18); }
+    .brand-sub {
+      font-size: 11px; font-weight: 600; letter-spacing: 2.5px; text-transform: uppercase;
+      background: linear-gradient(115deg, #f4f4f4, #777);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 8px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+      border: 1px solid #323232; background: #141414; color: #e8e8e8;
+      transition: all 0.18s ease; white-space: nowrap;
+    }
+    .btn:hover { background: #1d1d1d; border-color: rgba(255,255,255,0.24); }
+    .btn-light {
+      background: #fafafa; color: #070707; border-color: #fafafa;
+      box-shadow: 0 6px 20px rgba(255,255,255,0.1);
+    }
+    .btn-light:hover { background: #e5e5e5; border-color: #e5e5e5; }
+    .btn-green {
+      background: rgba(105,240,174,0.12); color: var(--green); border-color: rgba(105,240,174,0.3);
+    }
+    .btn-green:hover { background: rgba(105,240,174,0.2); }
+    .btn-cyan {
+      background: rgba(103,232,249,0.1); color: var(--cyan); border-color: rgba(103,232,249,0.32);
+    }
+    .btn-cyan:hover { background: rgba(103,232,249,0.18); }
+    .btn-red {
+      background: rgba(255,107,107,0.08); color: var(--red); border-color: rgba(255,107,107,0.28);
+    }
+    .btn-red:hover { background: rgba(255,107,107,0.18); }
+    .btn-amber {
+      background: rgba(245,166,35,0.1); color: var(--amber); border-color: rgba(245,166,35,0.3);
+    }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
+
+    /* Inputs */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    input[type="text"], input[type="password"], input[type="number"], input[type="url"], select, textarea {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      background: #0b0b0b; border: 1px solid #2c2c2c; color: var(--text);
+      font-size: 13px; outline: none; transition: border-color 0.18s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: rgba(255,255,255,0.45); }
+
+    /* Login Screen */
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 24px; position: relative; z-index: 1;
+    }
+    .login-card {
+      width: 100%; max-width: 410px; padding: 32px; border-radius: 16px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015));
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    /* Sticky Blurred App Header */
+    .app-header {
+      position: sticky; top: 0; z-index: 40; height: 68px;
+      background: rgba(7,7,7,0.82); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .header-inner {
+      width: min(1220px, 95%); height: 100%; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .top-tabs { display: flex; align-items: center; gap: 6px; height: 100%; }
+    .top-tab {
+      position: relative; height: 100%; display: inline-flex; align-items: center; gap: 7px;
+      padding: 0 14px; font-size: 13px; font-weight: 500; color: var(--muted);
+      border-bottom: 2px solid transparent; transition: color 0.18s;
+    }
+    .top-tab:hover { color: #e2e2e2; }
+    .top-tab.active { color: #fafafa; border-bottom-color: #fafafa; }
+    .top-tab svg { width: 14px; height: 14px; }
+
+    /* Sheet/App Switcher Pill */
+    .app-switcher {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 5px 6px 5px 13px; border-radius: 999px;
+      background: #111; border: 1px solid rgba(255,255,255,0.11);
+      font-size: 12.5px;
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+      box-shadow: 0 0 10px var(--green); flex-shrink: 0;
+    }
+    .status-dot.off { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+    .switcher-btn {
+      padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1); font-size: 11.5px; font-weight: 600; color: #e5e5e5;
+      transition: 0.15s;
+    }
+    .switcher-btn:hover { background: rgba(255,255,255,0.13); }
+
+    /* Main Container */
+    .app-main {
+      position: relative; z-index: 1;
+      width: min(1220px, 95%); margin: 0 auto; padding: 28px 0 80px;
+    }
+    .page-head {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap; margin-bottom: 22px;
+    }
+    .page-head h1 { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+    .page-head p { color: var(--muted); font-size: 13.5px; margin-top: 3px; }
+
+    /* 3 Wave Stat Cards */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px;
+    }
+    .stat-box {
+      position: relative; overflow: hidden; padding: 20px 22px; border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.012));
+      border: 1px solid var(--border-soft);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+      min-height: 112px;
+    }
+    .stat-label {
+      display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); font-weight: 500;
+      position: relative; z-index: 2;
+    }
+    .stat-val {
+      font-size: 32px; font-weight: 700; letter-spacing: -1px; margin-top: 12px;
+      position: relative; z-index: 2;
+    }
+    .stat-box .wave {
+      position: absolute; right: 0; bottom: 0; width: 65%; height: 78%;
+      pointer-events: none; opacity: 0.9;
+      mask-image: linear-gradient(90deg, transparent 0%, black 42%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 42%);
+    }
+
+    /* Main Panel */
+    .dash-panel {
+      border-radius: var(--radius);
+      background: #0d0d0d;
+      border: 1px solid var(--border-soft);
+      overflow: hidden;
+    }
+    .toolbar {
+      padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.07);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .search-box { position: relative; min-width: 220px; flex: 0 1 260px; }
+    .search-box input { padding-left: 32px; background: #121212; height: 34px; font-size: 12.5px; }
+    .search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--dim); }
+
+    /* Filter Pills */
+    .filter-bar {
+      padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.07);
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .filter-group {
+      display: inline-flex; align-items: center; gap: 3px; padding: 3px;
+      border-radius: 10px; background: #121212; border: 1px solid #242424; flex-wrap: wrap;
+    }
+    .f-pill {
+      padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 500; color: var(--muted);
+      transition: 0.15s;
+    }
+    .f-pill:hover { color: var(--text); }
+    .f-pill.active { background: #222; color: #fafafa; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; min-height: 220px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    thead th {
+      position: sticky; top: 0; background: #141414; color: var(--muted);
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+      text-align: left; padding: 11px 14px; border-bottom: 1px solid #222; white-space: nowrap;
+    }
+    tbody td {
+      padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,0.055); white-space: nowrap;
+    }
+    tbody tr:hover td { background: rgba(255,255,255,0.02); }
+    .empty-state { padding: 56px 20px; text-align: center; color: var(--muted); font-size: 13px; }
+    .empty-state a, .empty-state button { color: var(--green); font-weight: 600; }
+
+    /* Semantic Tags */
+    .tag {
+      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .tag-green { background: rgba(105,240,174,0.12); color: var(--green); border: 1px solid rgba(105,240,174,0.28); }
+    .tag-blue { background: rgba(100,181,246,0.12); color: var(--blue); border: 1px solid rgba(100,181,246,0.28); }
+    .tag-red { background: rgba(255,107,107,0.1); color: var(--red); border: 1px solid rgba(255,107,107,0.28); }
+    .tag-amber { background: rgba(245,166,35,0.12); color: var(--amber); border: 1px solid rgba(245,166,35,0.28); }
+    .tag-cyan { background: rgba(103,232,249,0.1); color: var(--cyan); border: 1px solid rgba(103,232,249,0.3); }
+
+    /* Settings Sub-tabs (#fafafa active pill) */
+    .sub-tabs {
+      display: inline-flex; gap: 6px; padding: 4px; border-radius: 12px;
+      background: #111; border: 1px solid #242424; margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .sub-tab {
+      padding: 7px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted);
+      transition: 0.16s;
+    }
+    .sub-tab:hover { color: #e5e5e5; }
+    .sub-tab.active { background: #fafafa; color: #070707; }
+
+    /* Glass Cards inside Settings */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card {
+      padding: 20px; border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01));
+      border: 1px solid var(--border-soft);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px;
+    }
+    .card-head h3 { font-size: 15px; font-weight: 600; }
+    .card-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+
+    .app-item {
+      padding: 13px 14px; border-radius: 10px; background: #0a0a0a; border: 1px solid #242424;
+      cursor: pointer; transition: 0.15s;
+    }
+    .app-item:hover { border-color: rgba(255,255,255,0.22); }
+    .app-item.selected { border-color: #fafafa; background: #141414; }
+
+    /* SDK Code Blocks */
+    .code-box {
+      background: #080808; border: 1px solid #222; border-radius: 10px;
+      padding: 13px; font-size: 11.5px; line-height: 1.55; color: #d4d4d4;
+      overflow-x: auto; max-height: 280px; margin-top: 12px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; z-index: 60; padding: 20px;
+    }
+    .modal {
+      width: 100%; max-width: 480px; padding: 24px; border-radius: 16px;
+      background: #101010; border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+    }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      padding: 4px 10px; border-radius: 7px; font-size: 11.5px; background: #181818;
+      border: 1px solid #2c2c2c; color: #ccc;
+    }
+    .preset-btn:hover { border-color: #fafafa; color: #fff; }
+
+    /* FAB & Toast */
+    .fab-info {
+      position: fixed; right: 20px; bottom: 20px; width: 38px; height: 38px; border-radius: 50%;
+      background: #141414; border: 1px solid rgba(255,255,255,0.18); color: #e5e5e5;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; z-index: 45;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5); transition: 0.18s;
+    }
+    .fab-info:hover { border-color: #fafafa; transform: translateY(-1px); }
+
+    .toast-container {
+      position: fixed; left: 20px; bottom: 20px; z-index: 80; display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      display: inline-flex; align-items: center; gap: 9px; padding: 10px 15px; border-radius: 11px;
+      background: rgba(18,18,18,0.94); border: 1px solid rgba(255,255,255,0.14);
+      font-size: 12.5px; font-weight: 500; box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+    }
+    .toast.err {
+      background: rgba(35,12,12,0.94); border-color: rgba(255,107,107,0.35); color: #ffb4b4;
+    }
+    .toast-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .toast.err .toast-dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    @media (max-width: 920px) {
+      .stats-row, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .header-inner { flex-wrap: wrap; height: auto; padding: 10px 0; }
+      .app-header { height: auto; }
+      .top-tabs { order: 3; width: 100%; overflow-x: auto; padding-top: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="mouseGlow"></div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <a href="/" class="brand" style="margin-bottom: 18px;">
+        <span class="brand-main">LIKHON</span>
+        <span class="brand-div"></span>
+        <span class="brand-sub">AUTH</span>
+      </a>
+      <h2 style="font-size:20px; font-weight:600; letter-spacing:-0.5px; margin-bottom:6px;">Admin Authentication</h2>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:22px;">
+        Enter your <code>ADMIN_SECRET</code> to unlock the Likhon Auth dashboard.
+      </p>
+      <form id="loginForm" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="field">
+          <label for="adminSecretInput">Admin Secret</label>
+          <input id="adminSecretInput" type="password" placeholder="Enter ADMIN_SECRET..." required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-light" style="width:100%; padding:11px;">Unlock Dashboard &rarr;</button>
+      </form>
+      <p style="margin-top:16px; font-size:12px; color:var(--dim); text-align:center;">
+        <a href="/" style="color:var(--muted);">&larr; Return to Home</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== DASHBOARD APP ==================== -->
+  <div id="dashboardView" class="hidden">
+    <!-- Sticky Blurred Top Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <a href="/" class="brand" title="Return to Home">
+          <span class="brand-main">LIKHON</span>
+          <span class="brand-div"></span>
+          <span class="brand-sub">AUTH</span>
+        </a>
+
+        <nav class="top-tabs">
+          <button class="top-tab active" data-tab="licenses" onclick="switchTab('licenses')">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+            License keys
+          </button>
+          <button class="top-tab" data-tab="users" onclick="switchTab('users')">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Users
+          </button>
+          <button class="top-tab" data-tab="settings" onclick="switchTab('settings')">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Settings &amp; SDK
+          </button>
+          <button class="top-tab" data-tab="logs" onclick="switchTab('logs')">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Activity Logs
+          </button>
+        </nav>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="app-switcher">
+            <span id="appDot" class="status-dot off"></span>
+            <span id="activeAppLabel" style="font-weight:600; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">No Sheet Configured</span>
+            <button class="switcher-btn" onclick="openAppSettings()">Switch</button>
+          </div>
+          <button class="btn btn-sm btn-red" onclick="logout()" title="Sign Out">Lock</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- ==================== TAB 1: LICENSE KEYS ==================== -->
+      <section id="tab-licenses" class="tab-sec">
+        <div class="page-head">
+          <div>
+            <h1>License keys</h1>
+            <p>Create, manage, and control expiration for your application keys.</p>
+          </div>
+          <button class="btn btn-light" onclick="openAddLicenseModal()">+ Add License</button>
+        </div>
+
+        <!-- 3 Wave Stat Cards -->
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+              Total Licenses
+            </div>
+            <div id="statTotalKeys" class="stat-val">0</div>
+            <svg class="wave" viewBox="0 0 260 90" fill="none" data-wave="1"></svg>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Active / Unused Keys
+            </div>
+            <div id="statActiveKeys" class="stat-val">0</div>
+            <svg class="wave" viewBox="0 0 260 90" fill="none" data-wave="2"></svg>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Expired / Banned
+            </div>
+            <div id="statBadKeys" class="stat-val">0</div>
+            <svg class="wave" viewBox="0 0 260 90" fill="none" data-wave="3"></svg>
+          </div>
+        </div>
+
+        <!-- Main License Panel -->
+        <div class="dash-panel">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <button class="btn btn-light" onclick="openAddLicenseModal()">+ Add License</button>
+              <button class="btn" onclick="refreshAll()">Refresh</button>
+              <button class="btn btn-cyan" onclick="copyAllUnusedKeys()">Copy Unused</button>
+            </div>
+            <div class="search-box">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input id="licSearch" type="text" placeholder="Search key or note..." oninput="renderLicenses()" />
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="filter-group" id="licFilterGroup">
+              <button class="f-pill active" data-filter="all" onclick="setLicFilter('all')">All</button>
+              <button class="f-pill" data-filter="unused" onclick="setLicFilter('unused')">Unused</button>
+              <button class="f-pill" data-filter="used" onclick="setLicFilter('used')">Used</button>
+              <button class="f-pill" data-filter="lifetime" onclick="setLicFilter('lifetime')">Lifetime</button>
+              <button class="f-pill" data-filter="expired" onclick="setLicFilter('expired')">Expired</button>
+              <button class="f-pill" data-filter="banned" onclick="setLicFilter('banned')">Banned</button>
+            </div>
+            <span id="licCountText" style="font-size:12px; color:var(--muted);">0 Licenses</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>License Key</th>
+                  <th>Status</th>
+                  <th>Subscription</th>
+                  <th>Duration</th>
+                  <th>Used By</th>
+                  <th>HWID</th>
+                  <th>Note</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="licensesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: USERS ==================== -->
+      <section id="tab-users" class="tab-sec hidden">
+        <div class="page-head">
+          <div>
+            <h1>Users</h1>
+            <p>Create accounts manually, manage bound HWIDs, IPs, and subscription expirations.</p>
+          </div>
+          <button class="btn btn-light" onclick="openCreateUserModal()">+ Create User</button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Total Users</div>
+            <div id="statTotalUsers" class="stat-val">0</div>
+            <svg class="wave" viewBox="0 0 260 90" fill="none" data-wave="1"></svg>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Active Users</div>
+            <div id="statActiveUsers" class="stat-val">0</div>
+            <svg class="wave" viewBox="0 0 260 90" fill="none" data-wave="2"></svg>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Banned / Expired</div>
+            <div id="statBadUsers" class="stat-val">0</div>
+            <svg class="wave" viewBox="0 0 260 90" fill="none" data-wave="3"></svg>
+          </div>
+        </div>
+
+        <div class="dash-panel">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <button class="btn btn-light" onclick="openCreateUserModal()">+ Create User</button>
+              <button class="btn" onclick="loadUsers()">Refresh</button>
+            </div>
+            <div class="search-box">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input id="userSearch" type="text" placeholder="Search username, HWID, IP..." oninput="renderUsers()" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Status</th>
+                  <th>Subscription</th>
+                  <th>Expiry</th>
+                  <th>Bound HWID</th>
+                  <th>IP Address</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: SETTINGS & SDK ==================== -->
+      <section id="tab-settings" class="tab-sec hidden">
+        <div class="page-head">
+          <div>
+            <h1>Settings &amp; SDK</h1>
+            <p>Manage applications, subscriptions, server variables, blacklists, and client SDKs.</p>
+          </div>
+          <button class="btn btn-light" onclick="openCreateAppModal()">+ New Application</button>
+        </div>
+
+        <div class="sub-tabs">
+          <button class="sub-tab active" data-sub="apps" onclick="switchSubTab('apps')">General</button>
+          <button class="sub-tab" data-sub="subs" onclick="switchSubTab('subs')">Subscriptions</button>
+          <button class="sub-tab" data-sub="vars" onclick="switchSubTab('vars')">Variables</button>
+          <button class="sub-tab" data-sub="blacklist" onclick="switchSubTab('blacklist')">Blacklists</button>
+          <button class="sub-tab" data-sub="sdk" onclick="switchSubTab('sdk')">API &amp; Examples</button>
+        </div>
+
+        <!-- Sub-tab 1: General (Exact Alone Auth Google Sheet ID Setup + Version & Key Prefix) -->
+        <div id="sub-apps" class="sub-sec grid-2">
+          <!-- Left Card: Database Setup (Google Sheet ID) -->
+          <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+            <div class="card-head" style="margin-bottom:0;">
+              <h3>Database Setup (Google Sheet)</h3>
+              <button id="syncSheetBtn" class="btn btn-sm btn-green hidden" onclick="syncActiveSheet()">Sync Sheet</button>
+            </div>
+
+            <div class="field">
+              <label>Active Sheet</label>
+              <div id="activeSheetBox" style="padding:9px 12px; border-radius:10px; background:#0b0b0b; border:1px solid #262626; font-family:'Fira Code',monospace; font-size:12.5px; color:var(--muted);">
+                Not configured
+              </div>
+            </div>
+
+            <form id="sheetConnectForm" style="display:flex; flex-direction:column; gap:12px;">
+              <div class="field">
+                <label>Sheet Name (Optional &mdash; auto-names from Sheet ID)</label>
+                <input id="sheetNameInput" type="text" placeholder="e.g., Main App DB" />
+              </div>
+
+              <div class="field">
+                <label>Sheet ID or URL</label>
+                <div style="display:flex; gap:8px;">
+                  <input id="sheetIdInput" type="text" placeholder="Paste Google Sheet ID or URL..." required style="flex:1;" />
+                  <button type="submit" class="btn btn-light">Connect</button>
+                </div>
+              </div>
+            </form>
+
+            <details style="font-size:12px; color:var(--muted); border-top:1px solid #222; padding-top:10px;">
+              <summary style="cursor:pointer; color:#d4d4d4; font-weight:500;">How to get Sheet ID</summary>
+              <ol style="margin:8px 0 0 18px; line-height:1.7;">
+                <li>Create or open any Google Sheet at <code>sheets.new</code>.</li>
+                <li>Copy the ID from the URL: <code>docs.google.com/spreadsheets/d/<b>SHEET_ID</b>/edit</code> (or paste the full URL).</li>
+                <li>Optional: Click <b>Share &rarr; Anyone with the link (Viewer)</b> so Likhon Auth can auto-import existing keys.</li>
+                <li>Paste it above and click <b>Connect</b>!</li>
+              </ol>
+            </details>
+
+            <!-- Saved Sheets / Apps Switcher -->
+            <div style="border-top:1px solid #222; padding-top:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:12px; color:var(--muted); font-weight:500;">Connected Sheets &amp; Apps</span>
+                <button class="btn btn-sm" onclick="openCreateAppModal()">+ Manual App</button>
+              </div>
+              <div id="appsList" style="display:flex; flex-direction:column; gap:7px; max-height:210px; overflow-y:auto;"></div>
+            </div>
+          </div>
+
+          <!-- Right Card: App Version & Key Prefix + Webhook -->
+          <div class="card" id="appConfigCard" style="display:flex; flex-direction:column; gap:14px;">
+            <div class="card-head" style="margin-bottom:0;">
+              <h3>App Version &amp; Key Prefix</h3>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-sm btn-amber" onclick="regenerateSecret()">Rotate Secret</button>
+                <button class="btn btn-sm btn-red" onclick="deleteCurrentApp()">Delete</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Current Version</label>
+              <div id="currentVersionBox" style="padding:9px 12px; border-radius:10px; background:#0b0b0b; border:1px solid #262626; font-family:'Fira Code',monospace; font-size:13px;">&mdash;</div>
+            </div>
+
+            <div class="field">
+              <label>Set New Version</label>
+              <div style="display:flex; gap:8px;">
+                <input id="setVersion" type="text" placeholder='e.g., "2.0.0"' style="flex:1;" />
+                <button type="button" class="btn btn-green" onclick="quickSaveVersion()">Update</button>
+              </div>
+              <span style="font-size:11.5px; color:var(--dim);">Client apps compare their local version against this &mdash; if different, they prompt users to update.</span>
+            </div>
+
+            <div class="field">
+              <label>Start Key Prefix (Local Database)</label>
+              <div style="display:flex; gap:8px;">
+                <input id="setKeyPrefix" type="text" placeholder="E.G., X- OR VIP- (BLANK = LIKHON-)" style="flex:1;" />
+                <button type="button" class="btn btn-light" onclick="quickSavePrefix()">Save</button>
+              </div>
+              <span id="currentPrefixHint" style="font-size:11.5px; color:var(--dim);">Current prefix: <b style="color:#fff;">LIKHON-</b>. Saved for single &amp; bulk key generation.</span>
+            </div>
+
+            <!-- Advanced Settings & Credentials -->
+            <details style="border-top:1px solid #222; padding-top:12px;">
+              <summary style="cursor:pointer; font-size:12.5px; color:#d4d4d4; font-weight:600;">API Credentials, Webhook &amp; Security Settings</summary>
+              <div id="credBox" style="display:grid; gap:8px; margin:12px 0; font-size:12px;"></div>
+              <form id="appSettingsForm" style="display:flex; flex-direction:column; gap:10px;">
+                <div class="field"><label>App Name</label><input id="setAppName" type="text" required /></div>
+                <div class="field"><label>Update Download URL (Optional)</label><input id="setDownloadUrl" type="url" placeholder="https://..." /></div>
+                <div class="field"><label>Discord Webhook URL (Optional)</label><input id="setWebhook" type="url" placeholder="https://discord.com/api/webhooks/..." /></div>
+                <div style="display:flex; gap:18px; font-size:12.5px; color:#ddd;">
+                  <label style="display:flex; align-items:center; gap:7px;"><input id="setEnabled" type="checkbox" /> App Active</label>
+                  <label style="display:flex; align-items:center; gap:7px;"><input id="setHwidLock" type="checkbox" /> HWID Lock</label>
+                </div>
+                <button type="submit" class="btn btn-green" style="align-self:flex-start;">Save Advanced Settings</button>
+              </form>
+            </details>
+          </div>
+        </div>
+
+        <!-- Sub-tab 2: Subscriptions -->
+        <div id="sub-subs" class="sub-sec hidden card">
+          <div class="card-head"><h3>Subscription Levels</h3></div>
+          <p class="card-sub">Create tiers (e.g., Default, VIP, Lifetime, Reseller) to assign when generating license keys.</p>
+          <form id="createSubForm" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+            <input id="subName" type="text" placeholder="Tier name (e.g., Reseller)" required style="flex:1; min-width:180px;" />
+            <input id="subLevel" type="number" min="1" value="4" required style="width:110px;" />
+            <button type="submit" class="btn btn-light">Add Sub</button>
+          </form>
+          <div class="table-wrap" style="min-height:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Level</th><th style="text-align:right;">Action</th></tr></thead>
+              <tbody id="subsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-tab 3: Variables -->
+        <div id="sub-vars" class="sub-sec hidden card">
+          <div class="card-head"><h3>Server-Side App Variables</h3></div>
+          <p class="card-sub">Secret strings delivered only to authenticated sessions via <code>POST /api/client/var</code>.</p>
+          <form id="varForm" style="display:grid; grid-template-columns:1fr 1fr 1.4fr auto; gap:10px; margin-bottom:18px;">
+            <select id="varUserId"></select>
+            <input id="varName" type="text" placeholder="Variable Name" required />
+            <input id="varValue" type="text" placeholder="Secret Value" required />
+            <button type="submit" class="btn btn-light">Save</button>
+          </form>
+          <div class="table-wrap" style="min-height:auto;">
+            <table>
+              <thead><tr><th>Scope</th><th>Name</th><th>Value</th><th style="text-align:right;">Action</th></tr></thead>
+              <tbody id="varsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-tab 4: Blacklists -->
+        <div id="sub-blacklist" class="sub-sec hidden card">
+          <div class="card-head"><h3>HWID &amp; IP Blacklist</h3></div>
+          <p class="card-sub">Block specific hardware IDs or IP addresses from initializing or logging in.</p>
+          <form id="blacklistForm" style="display:grid; grid-template-columns:130px 1fr 1fr auto; gap:10px; margin-bottom:18px;">
+            <select id="blType"><option value="hwid">HWID</option><option value="ip">IP Address</option></select>
+            <input id="blValue" type="text" placeholder="HWID or IP value" required />
+            <input id="blReason" type="text" placeholder="Reason (optional)" />
+            <button type="submit" class="btn btn-red">Blacklist</button>
+          </form>
+          <div class="table-wrap" style="min-height:auto;">
+            <table>
+              <thead><tr><th>Type</th><th>Value</th><th>Reason</th><th>Added</th><th style="text-align:right;">Action</th></tr></thead>
+              <tbody id="blTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-tab 5: API & Examples (3-Column Native SDK Grid) -->
+        <div id="sub-sdk" class="sub-sec hidden grid-3">
+          <div class="card">
+            <div class="card-head">
+              <h3>Python Core Logic</h3>
+              <button class="btn btn-sm btn-light" onclick="copySdk('py')">Copy</button>
+            </div>
+            <p class="card-sub">Drop-in <code>auth.py</code> pre-filled with your active app credentials.</p>
+            <pre id="sdkPy" class="code-box"></pre>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Managed .NET (C#)</h3>
+              <button class="btn btn-sm btn-light" onclick="copySdk('cs')">Copy</button>
+            </div>
+            <p class="card-sub">Native <code>HttpClient</code> snippet for C# / WinForms / WPF apps.</p>
+            <pre id="sdkCs" class="code-box"></pre>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Native C++ (cURL)</h3>
+              <button class="btn btn-sm btn-light" onclick="copySdk('cpp')">Copy</button>
+            </div>
+            <p class="card-sub">Lightweight REST init &amp; license check for C++ clients.</p>
+            <pre id="sdkCpp" class="code-box"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: ACTIVITY LOGS ==================== -->
+      <section id="tab-logs" class="tab-sec hidden">
+        <div class="page-head">
+          <div>
+            <h1>Activity Logs</h1>
+            <p>Live logins, registrations, license activations, and rejected attempts.</p>
+          </div>
+          <button class="btn" onclick="loadLogs()">Refresh Logs</button>
+        </div>
+        <div class="dash-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Time</th><th>App</th><th>Event</th><th>Status</th><th>User / Key</th><th>IP</th><th>Message</th></tr>
+              </thead>
+              <tbody id="logsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Add License Modal -->
+  <div id="addLicenseModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="card-head">
+        <h3>Add License(s)</h3>
+        <button class="btn btn-sm" onclick="closeModal('addLicenseModal')">Close</button>
+      </div>
+      <form id="genLicenseForm" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="grid-2" style="gap:10px;">
+          <div class="field"><label>Prefix</label><input id="licPrefix" type="text" value="LIKHON-" required /></div>
+          <div class="field"><label>Quantity (1–500)</label><input id="licAmount" type="number" min="1" max="500" value="1" required /></div>
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="field"><label>Subscription Level</label><select id="licSub"></select></div>
+          <div class="field"><label>Expiry (Days, 0 = Lifetime)</label><input id="licDays" type="number" min="0" value="30" required /></div>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="preset-btn" onclick="setLicDays(1)">1 Day</button>
+          <button type="button" class="preset-btn" onclick="setLicDays(7)">7 Days</button>
+          <button type="button" class="preset-btn" onclick="setLicDays(30)">30 Days</button>
+          <button type="button" class="preset-btn" onclick="setLicDays(365)">1 Year</button>
+          <button type="button" class="preset-btn" onclick="setLicDays(0)">Lifetime</button>
+        </div>
+        <div class="field"><label>Note (Optional)</label><input id="licNote" type="text" placeholder="Customer or batch note" /></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+          <button type="button" class="btn" onclick="closeModal('addLicenseModal')">Cancel</button>
+          <button type="submit" class="btn btn-light">Create</button>
+        </div>
+      </form>
+      <div id="generatedWrap" class="hidden" style="margin-top:14px; padding-top:14px; border-top:1px solid #242424;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:12px; color:var(--green); font-weight:600;">Generated Keys</span>
+          <button class="btn btn-sm btn-green" onclick="copyText(lastGeneratedKeys.join('\n'))">Copy All</button>
+        </div>
+        <pre id="generatedBox" class="code-box" style="margin-top:0; max-height:130px;"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create User Modal -->
+  <div id="createUserModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="card-head">
+        <h3>Create User Manually</h3>
+        <button class="btn btn-sm" onclick="closeModal('createUserModal')">Close</button>
+      </div>
+      <form id="createUserForm" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="grid-2" style="gap:10px;">
+          <div class="field"><label>Username</label><input id="newUserUsername" type="text" required minlength="3" /></div>
+          <div class="field"><label>Password</label><input id="newUserPassword" type="password" required minlength="4" /></div>
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="field"><label>Subscription</label><select id="newUserSub"></select></div>
+          <div class="field"><label>Days (0 = Lifetime)</label><input id="newUserDays" type="number" min="0" value="30" required /></div>
+        </div>
+        <div class="field"><label>HWID (Optional — auto-binds on login)</label><input id="newUserHwid" type="text" /></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+          <button type="button" class="btn" onclick="closeModal('createUserModal')">Cancel</button>
+          <button type="submit" class="btn btn-light">Create User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create App Modal -->
+  <div id="createAppModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="card-head">
+        <h3>Create New Application</h3>
+        <button class="btn btn-sm" onclick="closeModal('createAppModal')">Close</button>
+      </div>
+      <form id="createAppForm" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="field"><label>Application Name</label><input id="newAppName" type="text" placeholder="MyApp" required /></div>
+        <div class="field"><label>Owner ID (Optional — auto-generated)</label><input id="newAppOwner" type="text" placeholder="Leave blank to auto-generate" /></div>
+        <div class="field"><label>Initial Version</label><input id="newAppVersion" type="text" value="1.0" required /></div>
+        <div class="field"><label>Discord Webhook URL (Optional)</label><input id="newAppWebhook" type="url" placeholder="https://discord.com/api/webhooks/..." /></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+          <button type="button" class="btn" onclick="closeModal('createAppModal')">Cancel</button>
+          <button type="submit" class="btn btn-light">Create App</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Security Matrix Guide Modal (? FAB) -->
+  <div id="guideModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="card-head">
+        <h3>Security Matrix Guide</h3>
+        <button class="btn btn-sm" onclick="closeModal('guideModal')">Close</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px; font-size:13px; color:#bdbdbd;">
+        <div style="padding:13px; border-radius:10px; background:#0b0b0b; border:1px solid rgba(105,240,174,0.25);">
+          <div style="color:var(--green); font-weight:600; margin-bottom:4px;">HWID Lock (Enabled by Default)</div>
+          Binds each user or license key to the first machine hardware ID that authenticates. Use <b>Reset HWID</b> if a customer changes PCs.
+        </div>
+        <div style="padding:13px; border-radius:10px; background:#0b0b0b; border:1px solid rgba(100,181,246,0.25);">
+          <div style="color:var(--blue); font-weight:600; margin-bottom:4px;">Server-Side Variables &amp; Webhooks</div>
+          Variables in <b>Settings &rarr; Variables</b> are only returned after a valid login/license session. Configure a Discord webhook per app to get real-time alerts.
+        </div>
+      </div>
+      <div style="margin-top:16px; text-align:right;">
+        <button class="btn btn-light" onclick="closeModal('guideModal')">Close Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="fab-info" onclick="openModal('guideModal')" title="Security Guide">?</button>
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    const TOKEN_KEY = "likhon_admin_token";
+    let authToken = sessionStorage.getItem(TOKEN_KEY) || "";
+    let apps = [];
+    let currentAppId = null;
+    let currentTab = "licenses";
+    let currentSubTab = "apps";
+    let licFilter = "all";
+    let secretVisible = false;
+    let cachedLicenses = [];
+    let cachedUsers = [];
+    let lastGeneratedKeys = [];
+
+    // Mouse Glow
+    const glow = document.getElementById("mouseGlow");
+    window.addEventListener("mousemove", (e) => {
+      glow.style.left = e.clientX + "px";
+      glow.style.top = e.clientY + "px";
+    });
+
+    // Generate 20-path fading Bezier wave SVGs (Alone Auth signature stat waves)
+    function drawWaves() {
+      document.querySelectorAll("svg.wave").forEach((svg, idx) => {
+        const paths = [];
+        for (let i = 0; i < 20; i++) {
+          const opacity = (0.5 - i * 0.022).toFixed(3);
+          const yOff = i * 2.1;
+          const cp1y = (idx === 1 ? 75 : 22) + yOff;
+          const cp2y = (idx === 2 ? 15 : 88) - yOff * 0.5;
+          paths.push(`<path d="M 0 ${78 - yOff * 0.4} C 85 ${cp1y}, 170 ${cp2y}, 260 ${18 + yOff * 0.8}" stroke="#ffffff" stroke-opacity="${opacity}" stroke-width="1" fill="none"/>`);
+        }
+        svg.innerHTML = paths.join("");
+      });
+    }
+    drawWaves();
+
+    function toast(msg, isError = false) {
+      const wrap = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = "toast" + (isError ? " err" : "");
+      el.innerHTML = `<span class="toast-dot"></span><span>${esc(msg)}</span>`;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function esc(v) {
+      if (v === null || v === undefined) return "";
+      return String(v).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+    function fmtDate(iso) { return iso ? new Date(iso).toLocaleString() : "—"; }
+    function copyText(t) { navigator.clipboard.writeText(t).then(() => toast("Copied to clipboard.")); }
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+    function setLicDays(d) { document.getElementById("licDays").value = d; }
+
+    async function api(path, options = {}) {
+      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+      const res = await fetch(path, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) { logout(); throw new Error("Please login first."); }
+      if (!res.ok) throw new Error(data.detail || data.message || "Request failed");
+      return data;
+    }
+
+    // ==================== AUTH ====================
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const secret = document.getElementById("adminSecretInput").value.trim();
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ secret })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Invalid admin secret.");
+        authToken = data.token;
+        sessionStorage.setItem(TOKEN_KEY, authToken);
+        document.getElementById("adminSecretInput").value = "";
+        showDashboard();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    function logout() {
+      authToken = "";
+      sessionStorage.removeItem(TOKEN_KEY);
+      document.getElementById("dashboardView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+
+    async function showDashboard() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.remove("hidden");
+      await loadApps();
+      if (window.location.hash === "#sdk") {
+        switchTab("settings");
+        switchSubTab("sdk");
+      } else {
+        await switchTab(currentTab);
+      }
+    }
+
+    async function refreshAll() {
+      await loadApps();
+      await switchTab(currentTab);
+      toast("Refreshed.");
+    }
+
+    // ==================== TABS ====================
+    async function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".top-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-sec").forEach(s => s.classList.add("hidden"));
+      document.getElementById(`tab-${tab}`).classList.remove("hidden");
+      if (tab === "licenses") await loadLicenses();
+      if (tab === "users") await loadUsers();
+      if (tab === "settings") await switchSubTab(currentSubTab);
+      if (tab === "logs") await loadLogs();
+    }
+
+    async function switchSubTab(sub) {
+      currentSubTab = sub;
+      document.querySelectorAll(".sub-tab").forEach(b => b.classList.toggle("active", b.dataset.sub === sub));
+      document.querySelectorAll(".sub-sec").forEach(s => s.classList.add("hidden"));
+      document.getElementById(`sub-${sub}`).classList.remove("hidden");
+      if (sub === "apps") renderAppsPanel();
+      if (sub === "subs" && currentAppId) await loadSubscriptions();
+      if (sub === "vars" && currentAppId) await loadVariables();
+      if (sub === "blacklist" && currentAppId) await loadBlacklist();
+      if (sub === "sdk") renderSdks();
+    }
+
+    function openAppSettings() {
+      switchTab("settings");
+      switchSubTab("apps");
+    }
+
+    // ==================== APPS ====================
+    async function loadApps() {
+      const data = await api("/api/admin/apps");
+      apps = data.apps;
+      if (!apps.length) {
+        currentAppId = null;
+      } else if (!currentAppId || !apps.some(a => a.id === currentAppId)) {
+        currentAppId = apps[0].id;
+      }
+      const active = apps.find(a => a.id === currentAppId);
+      document.getElementById("activeAppLabel").textContent = active ? `${active.app_name} (v${active.version})` : "No App Configured";
+      document.getElementById("appDot").className = "status-dot" + (active && active.enabled ? "" : " off");
+      renderAppsPanel();
+      if (currentAppId) await loadSubscriptions();
+    }
+
+    function selectApp(id) {
+      currentAppId = id;
+      secretVisible = false;
+      const active = apps.find(a => a.id === id);
+      document.getElementById("activeAppLabel").textContent = active ? `${active.app_name} (v${active.version})` : "No App Configured";
+      document.getElementById("appDot").className = "status-dot" + (active && active.enabled ? "" : " off");
+      renderAppsPanel();
+      loadSubscriptions();
+      renderSdks();
+      toast(`Switched to ${active.app_name}.`);
+    }
+
+    function renderAppsPanel() {
+      const list = document.getElementById("appsList");
+      const activeBox = document.getElementById("activeSheetBox");
+      const syncBtn = document.getElementById("syncSheetBtn");
+      const active = apps.find(a => a.id === currentAppId);
+
+      document.getElementById("activeAppLabel").textContent = active ? active.app_name : "No Sheet Configured";
+      document.getElementById("appDot").className = "status-dot" + (active && active.enabled ? "" : " off");
+
+      if (!apps.length) {
+        list.innerHTML = `<div class="empty-state" style="padding:18px 8px;">Paste a Google Sheet ID above and click <b>Connect</b>.</div>`;
+        activeBox.textContent = "Not configured";
+        activeBox.style.color = "var(--muted)";
+        syncBtn.classList.add("hidden");
+        document.getElementById("currentVersionBox").textContent = "—";
+        return;
+      }
+
+      list.innerHTML = apps.map(a => `
+        <div class="app-item ${a.id === currentAppId ? 'selected' : ''}" onclick="selectApp(${a.id})">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong>${esc(a.app_name)}</strong>
+            <span class="tag ${a.enabled ? 'tag-green' : 'tag-red'}">${a.sheet_id ? 'Sheet' : 'App'}</span>
+          </div>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:3px; font-family:'Fira Code',monospace;">
+            ${a.sheet_id ? esc(a.sheet_id.slice(0, 18)) + '…' : 'v' + esc(a.version)} &bull; ${a.licenses_count} keys
+          </div>
+        </div>
+      `).join("");
+
+      if (!active) return;
+
+      activeBox.textContent = active.sheet_id
+        ? `${active.app_name}  (${active.sheet_id})`
+        : `${active.app_name}  (Local DB App)`;
+      activeBox.style.color = "#fafafa";
+      syncBtn.classList.toggle("hidden", !active.sheet_id);
+
+      document.getElementById("currentVersionBox").textContent = active.version;
+      document.getElementById("setVersion").value = active.version;
+      document.getElementById("setKeyPrefix").value = active.key_prefix || "LIKHON-";
+      document.getElementById("licPrefix").value = active.key_prefix || "LIKHON-";
+      document.getElementById("currentPrefixHint").innerHTML = `Current prefix: <b style="color:#fff;">${esc(active.key_prefix || 'LIKHON-')}</b>. Saved for single &amp; bulk key generation.`;
+
+      document.getElementById("credBox").innerHTML = `
+        ${active.sheet_id ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#090909; border:1px solid #222; border-radius:8px;">
+          <span style="overflow:hidden; text-overflow:ellipsis;"><span style="color:var(--muted);">Sheet ID:</span> <code style="color:var(--cyan);">${esc(active.sheet_id)}</code></span>
+          <button class="btn btn-sm" onclick="copyText('${esc(active.sheet_id)}')">Copy</button>
+        </div>` : ''}
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#090909; border:1px solid #222; border-radius:8px;">
+          <span><span style="color:var(--muted);">Owner ID:</span> <code style="color:var(--blue);">${esc(active.owner_id)}</code></span>
+          <button class="btn btn-sm" onclick="copyText('${esc(active.owner_id)}')">Copy</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:#090909; border:1px solid #222; border-radius:8px;">
+          <span style="overflow:hidden; text-overflow:ellipsis;"><span style="color:var(--muted);">Secret:</span> <code style="color:var(--green);">${secretVisible ? esc(active.secret_key) : '••••••••••••••' + esc(active.secret_key.slice(-6))}</code></span>
+          <div style="display:flex; gap:5px;">
+            <button class="btn btn-sm" onclick="secretVisible=!secretVisible; renderAppsPanel();">${secretVisible ? 'Hide' : 'Show'}</button>
+            <button class="btn btn-sm" onclick="copyText('${esc(active.secret_key)}')">Copy</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("setAppName").value = active.app_name;
+      document.getElementById("setDownloadUrl").value = active.download_url || "";
+      document.getElementById("setWebhook").value = active.discord_webhook || "";
+      document.getElementById("setEnabled").checked = active.enabled;
+      document.getElementById("setHwidLock").checked = active.hwid_lock;
+    }
+
+    // Connect Google Sheet by ID or URL (Alone Auth style!)
+    document.getElementById("sheetConnectForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const data = await api("/api/admin/sheets/connect", {
+          method: "POST",
+          body: JSON.stringify({
+            sheet_id_or_url: document.getElementById("sheetIdInput").value,
+            sheet_name: document.getElementById("sheetNameInput").value || null
+          })
+        });
+        currentAppId = data.app.id;
+        document.getElementById("sheetIdInput").value = "";
+        document.getElementById("sheetNameInput").value = "";
+        toast(data.message);
+        if (data.sheet_warning) toast(data.sheet_warning, true);
+        await loadApps();
+        await loadLicenses();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    async function syncActiveSheet() {
+      if (!currentAppId) return;
+      try {
+        const data = await api(`/api/admin/sheets/${currentAppId}/sync`, { method: "POST" });
+        toast(data.message);
+        await loadLicenses();
+      } catch (err) { toast(err.message, true); }
+    }
+
+    async function quickSaveVersion() {
+      if (!currentAppId) { toast("Connect a Sheet or App first.", true); return; }
+      const version = document.getElementById("setVersion").value.trim();
+      if (!version) return;
+      try {
+        await api(`/api/admin/apps/${currentAppId}`, { method: "PATCH", body: JSON.stringify({ version }) });
+        toast(`Version updated to ${version}.`);
+        await loadApps();
+      } catch (err) { toast(err.message, true); }
+    }
+
+    async function quickSavePrefix() {
+      if (!currentAppId) { toast("Connect a Sheet or App first.", true); return; }
+      const key_prefix = document.getElementById("setKeyPrefix").value.trim() || "LIKHON-";
+      try {
+        await api(`/api/admin/apps/${currentAppId}`, { method: "PATCH", body: JSON.stringify({ key_prefix }) });
+        toast(`Default key prefix saved: ${key_prefix}`);
+        await loadApps();
+      } catch (err) { toast(err.message, true); }
+    }
+
+    function openCreateAppModal() { openModal("createAppModal"); }
+
+    document.getElementById("createAppForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const data = await api("/api/admin/apps", {
+          method: "POST",
+          body: JSON.stringify({
+            app_name: document.getElementById("newAppName").value,
+            owner_id: document.getElementById("newAppOwner").value || null,
+            version: document.getElementById("newAppVersion").value,
+            discord_webhook: document.getElementById("newAppWebhook").value || null
+          })
+        });
+        currentAppId = data.app.id;
+        closeModal("createAppModal");
+        e.target.reset();
+        toast(data.message);
+        await loadApps();
+        await switchTab(currentTab);
+      } catch (err) { toast(err.message, true); }
+    });
+
+    document.getElementById("appSettingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const data = await api(`/api/admin/apps/${currentAppId}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            app_name: document.getElementById("setAppName").value,
+            version: document.getElementById("setVersion").value,
+            download_url: document.getElementById("setDownloadUrl").value,
+            discord_webhook: document.getElementById("setWebhook").value,
+            enabled: document.getElementById("setEnabled").checked,
+            hwid_lock: document.getElementById("setHwidLock").checked
+          })
+        });
+        toast(data.message);
+        await loadApps();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    async function regenerateSecret() {
+      if (!confirm("Rotate secret key? Clients must use the new secret.")) return;
+      const data = await api(`/api/admin/apps/${currentAppId}/regenerate-secret`, { method: "POST" });
+      secretVisible = true;
+      toast(data.message);
+      await loadApps();
+    }
+
+    async function deleteCurrentApp() {
+      if (!confirm("Delete this app and ALL its keys, users, and logs?")) return;
+      const data = await api(`/api/admin/apps/${currentAppId}`, { method: "DELETE" });
+      currentAppId = null;
+      toast(data.message);
+      await loadApps();
+    }
+
+    // ==================== LICENSES ====================
+    function openAddLicenseModal() {
+      if (!currentAppId) { toast("Please create an application first.", true); openCreateAppModal(); return; }
+      document.getElementById("generatedWrap").classList.add("hidden");
+      openModal("addLicenseModal");
+    }
+
+    function setLicFilter(f) {
+      licFilter = f;
+      document.querySelectorAll("#licFilterGroup .f-pill").forEach(b => b.classList.toggle("active", b.dataset.filter === f));
+      renderLicenses();
+    }
+
+    async function loadLicenses() {
+      if (!currentAppId) {
+        cachedLicenses = [];
+        document.getElementById("statTotalKeys").textContent = "0";
+        document.getElementById("statActiveKeys").textContent = "0";
+        document.getElementById("statBadKeys").textContent = "0";
+        document.getElementById("licCountText").textContent = "0 Licenses";
+        document.getElementById("licensesTbody").innerHTML = `<tr><td colspan="8" class="empty-state">No Application configured. <button onclick="openCreateAppModal()">Create your first app</button> to start generating keys.</td></tr>`;
+        return;
+      }
+      const data = await api(`/api/admin/apps/${currentAppId}/licenses`);
+      cachedLicenses = data.licenses;
+      const total = cachedLicenses.length;
+      const active = cachedLicenses.filter(l => l.status === "unused" || l.status === "used").length;
+      const bad = cachedLicenses.filter(l => l.status === "expired" || l.status === "banned").length;
+      document.getElementById("statTotalKeys").textContent = total;
+      document.getElementById("statActiveKeys").textContent = active;
+      document.getElementById("statBadKeys").textContent = bad;
+      renderLicenses();
+    }
+
+    function renderLicenses() {
+      const q = (document.getElementById("licSearch").value || "").toLowerCase().trim();
+      const list = cachedLicenses.filter(l => {
+        if (licFilter === "lifetime" && !l.lifetime) return false;
+        if (licFilter !== "all" && licFilter !== "lifetime" && l.status !== licFilter) return false;
+        if (!q) return true;
+        return [l.key, l.used_by, l.hwid, l.note, l.subscription].some(v => v && String(v).toLowerCase().includes(q));
+      });
+      document.getElementById("licCountText").textContent = `${list.length} License${list.length === 1 ? '' : 's'}`;
+      const tagMap = { unused: "tag-green", used: "tag-blue", banned: "tag-red", expired: "tag-amber" };
+      document.getElementById("licensesTbody").innerHTML = list.map(l => `
+        <tr>
+          <td><code style="color:#fff;">${esc(l.key)}</code></td>
+          <td><span class="tag ${tagMap[l.status] || ''}">${esc(l.status)}</span></td>
+          <td>${esc(l.subscription)}</td>
+          <td>${l.lifetime ? '<span class="tag tag-cyan">Lifetime</span>' : l.duration_days + 'd'}</td>
+          <td>${esc(l.used_by || '—')}</td>
+          <td><code style="color:var(--muted);">${l.hwid ? esc(l.hwid.slice(0, 14)) + '…' : '—'}</code></td>
+          <td style="color:var(--muted);">${esc(l.note || '—')}</td>
+          <td style="text-align:right;">
+            <button class="btn btn-sm" onclick="copyText('${esc(l.key)}')">Copy</button>
+            <button class="btn btn-sm" onclick="resetLicenseHwid(${l.id})">Reset</button>
+            ${l.status === 'banned'
+              ? `<button class="btn btn-sm btn-green" onclick="unbanLicense(${l.id})">Unban</button>`
+              : `<button class="btn btn-sm btn-amber" onclick="banLicense(${l.id})">Ban</button>`}
+            <button class="btn btn-sm btn-red" onclick="deleteLicense(${l.id})">Del</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="8" class="empty-state">No license keys found. Click <b>+ Add License</b> to generate keys.</td></tr>`;
+    }
+
+    document.getElementById("genLicenseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const subVal = document.getElementById("licSub").value;
+        const data = await api(`/api/admin/apps/${currentAppId}/licenses`, {
+          method: "POST",
+          body: JSON.stringify({
+            amount: Number(document.getElementById("licAmount").value),
+            prefix: document.getElementById("licPrefix").value,
+            subscription_id: subVal ? Number(subVal) : null,
+            duration_days: Number(document.getElementById("licDays").value),
+            note: document.getElementById("licNote").value || null
+          })
+        });
+        lastGeneratedKeys = data.keys;
+        document.getElementById("generatedBox").textContent = data.keys.join("\n");
+        document.getElementById("generatedWrap").classList.remove("hidden");
+        toast(data.message);
+        await loadLicenses();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    function copyAllUnusedKeys() {
+      const keys = cachedLicenses.filter(l => l.status === "unused").map(l => l.key);
+      if (!keys.length) { toast("No unused keys to copy.", true); return; }
+      copyText(keys.join("\n"));
+    }
+
+    async function banLicense(id) {
+      const reason = prompt("Ban reason:", "Violated terms");
+      if (reason === null) return;
+      await api(`/api/admin/licenses/${id}/ban`, { method: "POST", body: JSON.stringify({ reason: reason || "Banned" }) });
+      toast("License banned.");
+      await loadLicenses();
+    }
+    async function unbanLicense(id) {
+      await api(`/api/admin/licenses/${id}/unban`, { method: "POST" });
+      toast("License unbanned.");
+      await loadLicenses();
+    }
+    async function resetLicenseHwid(id) {
+      await api(`/api/admin/licenses/${id}/reset-hwid`, { method: "POST" });
+      toast("License HWID reset.");
+      await loadLicenses();
+    }
+    async function deleteLicense(id) {
+      if (!confirm("Delete this license key?")) return;
+      await api(`/api/admin/licenses/${id}`, { method: "DELETE" });
+      toast("License deleted.");
+      await loadLicenses();
+    }
+
+    // ==================== USERS ====================
+    function openCreateUserModal() {
+      if (!currentAppId) { toast("Please create an application first.", true); openCreateAppModal(); return; }
+      openModal("createUserModal");
+    }
+
+    async function loadUsers() {
+      if (!currentAppId) {
+        cachedUsers = [];
+        document.getElementById("usersTbody").innerHTML = `<tr><td colspan="7" class="empty-state">No Application configured.</td></tr>`;
+        return;
+      }
+      const data = await api(`/api/admin/apps/${currentAppId}/users`);
+      cachedUsers = data.users;
+      const total = cachedUsers.length;
+      const bad = cachedUsers.filter(u => u.is_banned || u.is_expired).length;
+      document.getElementById("statTotalUsers").textContent = total;
+      document.getElementById("statActiveUsers").textContent = total - bad;
+      document.getElementById("statBadUsers").textContent = bad;
+      renderUsers();
+    }
+
+    function renderUsers() {
+      const q = (document.getElementById("userSearch").value || "").toLowerCase().trim();
+      const list = cachedUsers.filter(u => !q || [u.username, u.hwid, u.ip, u.subscription].some(v => v && String(v).toLowerCase().includes(q)));
+      document.getElementById("usersTbody").innerHTML = list.map(u => {
+        const tag = u.is_banned ? '<span class="tag tag-red">Banned</span>'
+          : u.is_expired ? '<span class="tag tag-amber">Expired</span>'
+          : '<span class="tag tag-green">Active</span>';
+        return `
+          <tr>
+            <td><strong>${esc(u.username)}</strong></td>
+            <td>${tag}</td>
+            <td>${esc(u.subscription)}</td>
+            <td>${u.lifetime ? '<span class="tag tag-cyan">Lifetime</span>' : fmtDate(u.expires_at)}</td>
+            <td><code style="color:var(--muted);">${u.hwid ? esc(u.hwid.slice(0, 14)) + '…' : 'Unbound'}</code></td>
+            <td><code style="color:var(--muted);">${esc(u.ip || '—')}</code></td>
+            <td style="text-align:right;">
+              <button class="btn btn-sm" onclick="resetUserHwid(${u.id})">Reset HWID</button>
+              <button class="btn btn-sm" onclick="extendUser(${u.id})">+Days</button>
+              ${u.is_banned
+                ? `<button class="btn btn-sm btn-green" onclick="unbanUser(${u.id})">Unban</button>`
+                : `<button class="btn btn-sm btn-amber" onclick="banUser(${u.id})">Ban</button>`}
+              <button class="btn btn-sm btn-red" onclick="deleteUser(${u.id})">Del</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" class="empty-state">No registered users yet.</td></tr>`;
+    }
+
+    document.getElementById("createUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const subVal = document.getElementById("newUserSub").value;
+        const data = await api(`/api/admin/apps/${currentAppId}/users`, {
+          method: "POST",
+          body: JSON.stringify({
+            username: document.getElementById("newUserUsername").value,
+            password: document.getElementById("newUserPassword").value,
+            subscription_id: subVal ? Number(subVal) : null,
+            duration_days: Number(document.getElementById("newUserDays").value),
+            hwid: document.getElementById("newUserHwid").value || null
+          })
+        });
+        closeModal("createUserModal");
+        e.target.reset();
+        toast(data.message);
+        await loadUsers();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    async function banUser(id) {
+      const reason = prompt("Ban reason:", "Violated terms");
+      if (reason === null) return;
+      await api(`/api/admin/users/${id}/ban`, { method: "POST", body: JSON.stringify({ reason: reason || "Banned" }) });
+      toast("User banned."); await loadUsers();
+    }
+    async function unbanUser(id) {
+      await api(`/api/admin/users/${id}/unban`, { method: "POST" });
+      toast("User unbanned."); await loadUsers();
+    }
+    async function resetUserHwid(id) {
+      await api(`/api/admin/users/${id}/reset-hwid`, { method: "POST" });
+      toast("User HWID reset."); await loadUsers();
+    }
+    async function extendUser(id) {
+      const v = prompt("Days to extend (or type 'lifetime'):", "30");
+      if (!v) return;
+      const body = v.toLowerCase() === "lifetime" ? { set_lifetime: true } : { extend_days: Number(v) };
+      await api(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+      toast("User expiry updated."); await loadUsers();
+    }
+    async function deleteUser(id) {
+      if (!confirm("Delete this user?")) return;
+      await api(`/api/admin/users/${id}`, { method: "DELETE" });
+      toast("User deleted."); await loadUsers();
+    }
+
+    // ==================== SUBSCRIPTIONS, VARIABLES, BLACKLIST, LOGS ====================
+    async function loadSubscriptions() {
+      const { subscriptions } = await api(`/api/admin/apps/${currentAppId}/subscriptions`);
+      const opts = subscriptions.map(s => `<option value="${s.id}">${esc(s.name)} (Lv.${s.level})</option>`).join("");
+      document.getElementById("licSub").innerHTML = opts;
+      document.getElementById("newUserSub").innerHTML = opts;
+      document.getElementById("subsTbody").innerHTML = subscriptions.map(s => `
+        <tr>
+          <td>${s.id}</td>
+          <td><strong>${esc(s.name)}</strong></td>
+          <td><span class="tag tag-blue">Level ${s.level}</span></td>
+          <td style="text-align:right;"><button class="btn btn-sm btn-red" onclick="deleteSub(${s.id})">Delete</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="4" class="empty-state">No subscription tiers.</td></tr>`;
+    }
+
+    document.getElementById("createSubForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const data = await api(`/api/admin/apps/${currentAppId}/subscriptions`, {
+          method: "POST",
+          body: JSON.stringify({ name: document.getElementById("subName").value, level: Number(document.getElementById("subLevel").value) })
+        });
+        e.target.reset(); toast(data.message); await loadSubscriptions();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    async function deleteSub(id) {
+      if (!confirm("Delete subscription tier?")) return;
+      await api(`/api/admin/subscriptions/${id}`, { method: "DELETE" });
+      toast("Subscription deleted."); await loadSubscriptions();
+    }
+
+    async function loadVariables() {
+      const [varData, userData] = await Promise.all([
+        api(`/api/admin/apps/${currentAppId}/variables`),
+        api(`/api/admin/apps/${currentAppId}/users`)
+      ]);
+      document.getElementById("varUserId").innerHTML = `<option value="">Global (All Users)</option>` +
+        userData.users.map(u => `<option value="${u.id}">User: ${esc(u.username)}</option>`).join("");
+      document.getElementById("varsTbody").innerHTML = varData.variables.map(v => `
+        <tr>
+          <td>${v.scope === 'global' ? '<span class="tag tag-blue">Global</span>' : `<span class="tag tag-amber">${esc(v.username)}</span>`}</td>
+          <td><code>${esc(v.name)}</code></td>
+          <td><code style="color:var(--muted);">${esc(v.value)}</code></td>
+          <td style="text-align:right;">
+            <button class="btn btn-sm" onclick="copyText('${esc(v.value)}')">Copy</button>
+            <button class="btn btn-sm btn-red" onclick="deleteVar(${v.id})">Del</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="4" class="empty-state">No variables stored.</td></tr>`;
+    }
+
+    document.getElementById("varForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const uid = document.getElementById("varUserId").value;
+        const data = await api(`/api/admin/apps/${currentAppId}/variables`, {
+          method: "POST",
+          body: JSON.stringify({ user_id: uid ? Number(uid) : null, name: document.getElementById("varName").value, value: document.getElementById("varValue").value })
+        });
+        e.target.reset(); toast(data.message); await loadVariables();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    async function deleteVar(id) {
+      await api(`/api/admin/variables/${id}`, { method: "DELETE" });
+      toast("Variable deleted."); await loadVariables();
+    }
+
+    async function loadBlacklist() {
+      const { blacklist } = await api(`/api/admin/apps/${currentAppId}/blacklist`);
+      document.getElementById("blTbody").innerHTML = blacklist.map(b => `
+        <tr>
+          <td><span class="tag tag-red">${esc(b.type)}</span></td>
+          <td><code>${esc(b.value)}</code></td>
+          <td style="color:var(--muted);">${esc(b.reason || '—')}</td>
+          <td style="color:var(--muted);">${fmtDate(b.created_at)}</td>
+          <td style="text-align:right;"><button class="btn btn-sm" onclick="removeBlacklist(${b.id})">Remove</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" class="empty-state">No blacklisted entries.</td></tr>`;
+    }
+
+    document.getElementById("blacklistForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const data = await api(`/api/admin/apps/${currentAppId}/blacklist`, {
+          method: "POST",
+          body: JSON.stringify({ type: document.getElementById("blType").value, value: document.getElementById("blValue").value, reason: document.getElementById("blReason").value || null })
+        });
+        e.target.reset(); toast(data.message); await loadBlacklist();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    async function removeBlacklist(id) {
+      await api(`/api/admin/blacklist/${id}`, { method: "DELETE" });
+      toast("Removed from blacklist."); await loadBlacklist();
+    }
+
+    async function loadLogs() {
+      const { logs } = await api("/api/admin/logs?limit=100");
+      document.getElementById("logsTbody").innerHTML = logs.map(l => `
+        <tr>
+          <td style="color:var(--muted);">${fmtDate(l.created_at)}</td>
+          <td><strong>${esc(l.app_name)}</strong></td>
+          <td><code>${esc(l.event_type)}</code></td>
+          <td><span class="tag ${l.success ? 'tag-green' : 'tag-red'}">${l.success ? 'OK' : 'FAIL'}</span></td>
+          <td><code>${esc(l.username || '—')}</code></td>
+          <td><code style="color:var(--muted);">${esc(l.ip || '—')}</code></td>
+          <td style="color:#ccc;">${esc(l.message)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" class="empty-state">No activity logs yet.</td></tr>`;
+    }
+
+    // ==================== SDK SNIPPETS ====================
+    function renderSdks() {
+      const app = apps.find(a => a.id === currentAppId) || { app_name: "MyApp", owner_id: "OWNER_ID", secret_key: "SECRET_KEY", version: "1.0", sheet_id: "YOUR_SHEET_ID" };
+      const base = window.location.origin;
+      const sid = app.sheet_id || "YOUR_SHEET_ID";
+
+      if (app.sheet_id) {
+        document.getElementById("sdkPy").textContent =
+`import httpx
+
+BASE = "${base}"
+SHEET_ID = "${sid}"
+
+res = httpx.post(f"{BASE}/api/client/sheet/auth", json={
+    "sheet_id": SHEET_ID,
+    "license_key": "LIKHON-XXXX-XXXX",
+    "hwid": "MACHINE-HWID",
+    "version": "${app.version}"
+}).json()
+print(res)`;
+
+        document.getElementById("sdkCs").textContent =
+`using System.Net.Http.Json;
+
+var http = new HttpClient { BaseAddress = new Uri("${base}") };
+var res = await http.PostAsJsonAsync("/api/client/sheet/auth", new {
+    sheet_id = "${sid}",
+    license_key = "LIKHON-XXXX-XXXX",
+    hwid = "MACHINE-HWID",
+    version = "${app.version}"
+});
+Console.WriteLine(await res.Content.ReadAsStringAsync());`;
+
+        document.getElementById("sdkCpp").textContent =
+`// POST ${base}/api/client/sheet/auth
+// Content-Type: application/json
+{
+  "sheet_id": "${sid}",
+  "license_key": "LIKHON-XXXX-XXXX",
+  "hwid": "MACHINE-HWID",
+  "version": "${app.version}"
+}`;
+        return;
+      }
+
+      document.getElementById("sdkPy").textContent =
+`import httpx
+
+BASE = "${base}"
+init = httpx.post(f"{BASE}/api/client/init", json={
+    "app_name": "${app.app_name}",
+    "owner_id": "${app.owner_id}",
+    "secret_key": "${app.secret_key}",
+    "version": "${app.version}"
+}).json()
+
+sid = init["info"]["session_id"]
+res = httpx.post(f"{BASE}/api/client/license", json={
+    "session_id": sid,
+    "license_key": "LIKHON-XXXX-XXXX",
+    "hwid": "MACHINE-HWID"
+}).json()
+print(res)`;
+
+      document.getElementById("sdkCs").textContent =
+`using System.Net.Http.Json;
+
+var http = new HttpClient { BaseAddress = new Uri("${base}") };
+var init = await http.PostAsJsonAsync("/api/client/init", new {
+    app_name = "${app.app_name}",
+    owner_id = "${app.owner_id}",
+    secret_key = "${app.secret_key}",
+    version = "${app.version}"
+});
+Console.WriteLine(await init.Content.ReadAsStringAsync());`;
+
+      document.getElementById("sdkCpp").textContent =
+`// POST ${base}/api/client/init
+// Content-Type: application/json
+{
+  "app_name": "${app.app_name}",
+  "owner_id": "${app.owner_id}",
+  "secret_key": "${app.secret_key}",
+  "version": "${app.version}"
+}`;
+    }
+
+    function copySdk(lang) {
+      const idMap = { py: "sdkPy", cs: "sdkCs", cpp: "sdkCpp" };
+      copyText(document.getElementById(idMap[lang]).textContent);
+    }
+
+    if (authToken) showDashboard().catch(() => logout());
+  </script>
+</body>
+</html>

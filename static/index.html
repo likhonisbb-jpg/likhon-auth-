@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Likhon Auth • License Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070707;
+      --surface: #101010;
+      --surface-2: #151515;
+      --border: #2a2a2a;
+      --text: #fafafa;
+      --muted: #979797;
+      --dim: #666666;
+      --green: #69f0ae;
+      --blue: #64b5f6;
+      --amber: #f5a623;
+      --red: #ff6b6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.55 'Inter', "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    code { font-family: 'Fira Code', monospace; }
+
+    /* Mouse Follow Glow */
+    #mouseGlow {
+      position: fixed;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.035), transparent 65%);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Fixed Floating Glass Navbar */
+    header {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1160px, 92%);
+      height: 60px;
+      padding: 0 18px;
+      border-radius: 16px;
+      background: rgba(14, 14, 14, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      user-select: none;
+    }
+    .brand-main {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.14em;
+      color: #fafafa;
+    }
+    .brand-div {
+      width: 1px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2.6px;
+      text-transform: uppercase;
+      background: linear-gradient(115deg, #f4f4f4, #777);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Sliding Pill Nav */
+    .middle {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .nav-pill-glider {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.06));
+      border: 1px solid rgba(255,255,255,0.16);
+      transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .nav-link {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+    .nav-link:hover, .nav-link.active { color: var(--text); }
+    .nav-link svg { width: 13px; height: 13px; opacity: 0.8; }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      transition: all 0.2s;
+    }
+    .nav-cta:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.24);
+      transform: translateY(-1px);
+    }
+
+    /* Main Container */
+    main {
+      position: relative;
+      z-index: 1;
+      width: min(1160px, 89%);
+      margin: 0 auto;
+      padding-top: 96px;
+    }
+
+    /* Hero Section */
+    .hero {
+      min-height: calc(100vh - 140px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      padding: 36px 0 48px;
+    }
+    .lead { flex: 0 1 54%; }
+    .lead h1 {
+      font-size: clamp(46px, 5.8vw, 76px);
+      line-height: 1.02;
+      letter-spacing: -0.055em;
+      font-weight: 600;
+      margin-bottom: 22px;
+    }
+    .lead h1 em {
+      font-style: normal;
+      background: linear-gradient(115deg, #f4f4f4, #6f6f6f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .lead p {
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: #a0a0a0;
+      max-width: 500px;
+      margin-bottom: 30px;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      transition: all 0.2s;
+    }
+    .cta:hover {
+      background: rgba(255,255,255,0.09);
+      border-color: rgba(255,255,255,0.24);
+      transform: translateY(-1px);
+    }
+    .cta.light {
+      background: #fafafa;
+      color: #070707;
+      border-color: #fafafa;
+      box-shadow: 0 10px 28px rgba(255,255,255,0.12);
+    }
+    .cta.light:hover {
+      background: #e6e6e6;
+      border-color: #e6e6e6;
+    }
+
+    /* Hero Orbital Fingerprint Art */
+    .art {
+      flex: 0 1 46%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 400px;
+    }
+    .art-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 25%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at center, black 25%, transparent 72%);
+      pointer-events: none;
+    }
+    .art-svg {
+      width: 100%;
+      max-width: 440px;
+      height: auto;
+      animation: float 7s ease-in-out infinite;
+      filter: drop-shadow(0 0 28px rgba(255,255,255,0.08));
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(-1.5deg); }
+    }
+
+    /* Sections */
+    section { padding: 56px 0; }
+    .sec-head { margin-bottom: 28px; }
+    .sec-head h2 {
+      font-size: 31px;
+      letter-spacing: -1.2px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .sec-head p { color: var(--muted); font-size: 14.5px; }
+
+    /* Glass Cards */
+    .glass {
+      background: linear-gradient(145deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
+      transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+    }
+    .glass:hover {
+      border-color: rgba(255,255,255,0.2);
+      transform: translateY(-2px);
+    }
+
+    /* Feature Grid */
+    .featuregrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .feat-card { padding: 26px; }
+    .feat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      color: #e4e4e4;
+    }
+    .feat-card h3 {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      margin-bottom: 9px;
+    }
+    .feat-card p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+
+    /* SDK / Hosting Channels Grid (Matches Alone Auth 3-col cards) */
+    .channel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .channel-card {
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      cursor: pointer;
+    }
+    .channel-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .channel-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fira Code', monospace;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .ch-py:hover { border-color: rgba(100,181,246,0.45); box-shadow: 0 12px 32px rgba(100,181,246,0.12); }
+    .ch-cs:hover { border-color: rgba(105,240,174,0.45); box-shadow: 0 12px 32px rgba(105,240,174,0.12); }
+    .ch-cpp:hover { border-color: rgba(245,166,35,0.45); box-shadow: 0 12px 32px rgba(245,166,35,0.12); }
+
+    .channel-meta span { display: block; font-size: 12px; color: var(--muted); }
+    .channel-meta strong { display: block; font-family: 'Fira Code', monospace; font-size: 13.5px; color: var(--text); margin-top: 2px; }
+
+    /* FAQ 2-Column */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: 40% 60%;
+      gap: 32px;
+      align-items: start;
+    }
+    .faq-grid h2 {
+      font-size: 32px;
+      letter-spacing: -1.3px;
+      font-weight: 600;
+    }
+    .faq-list details {
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding: 18px 0;
+    }
+    .faq-list details:first-child { padding-top: 0; }
+    .faq-list summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .faq-list summary::-webkit-details-marker { display: none; }
+    .faq-list summary::after {
+      content: "+";
+      font-size: 18px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .faq-list details[open] summary::after { content: "−"; }
+    .faq-list details p {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      margin-top: 40px;
+      padding: 28px 0 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .back-top:hover { color: var(--text); }
+
+    @media (max-width: 900px) {
+      .middle { display: none; }
+      .hero { flex-direction: column; text-align: left; padding-top: 20px; }
+      .lead, .art { flex: 1 1 100%; width: 100%; }
+      .featuregrid, .channel-grid, .faq-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="mouseGlow"></div>
+
+  <!-- Fixed Floating Glass Header -->
+  <header>
+    <a href="#overview" class="brand">
+      <span class="brand-main">LIKHON</span>
+      <span class="brand-div"></span>
+      <span class="brand-sub">AUTH</span>
+    </a>
+
+    <nav class="middle" id="pillNav">
+      <div class="nav-pill-glider" id="pillGlider"></div>
+      <a href="#overview" class="nav-link active" data-sec="overview">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3"/></svg>
+        Overview
+      </a>
+      <a href="#features" class="nav-link" data-sec="features">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+        Features
+      </a>
+      <a href="#sdks" class="nav-link" data-sec="sdks">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        SDKs
+      </a>
+      <a href="#faq" class="nav-link" data-sec="faq">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        FAQ
+      </a>
+    </nav>
+
+    <a href="/admin" class="nav-cta">
+      Dashboard
+      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10"/></svg>
+    </a>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section id="overview" class="hero">
+      <div class="lead">
+        <h1>License keys,<br />under <em>control.</em></h1>
+        <p>
+          Generate, verify, and manage license keys and users from one sleek dashboard.
+          Self-hosted on FastAPI with SQLite &amp; PostgreSQL, HWID locking, bulk key generation, and Discord webhooks.
+        </p>
+        <div class="cta-row">
+          <a href="/admin" class="cta light">Get started &rarr;</a>
+          <a href="/docs" class="cta">API Docs</a>
+        </div>
+      </div>
+
+      <!-- Orbital Fingerprint Circuit Art -->
+      <div class="art" aria-hidden="true">
+        <div class="art-grid"></div>
+        <svg class="art-svg" viewBox="0 0 440 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
+              <stop offset="65%" stop-color="#ffffff" stop-opacity="0.04" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="440" y2="440" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45" />
+              <stop offset="50%" stop-color="#ffffff" stop-opacity="0.08" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.3" />
+            </linearGradient>
+          </defs>
+
+          <!-- Background Glow -->
+          <circle cx="220" cy="220" r="150" fill="url(#hubGlow)" />
+
+          <!-- Tilted Orbital Rings -->
+          <g transform="rotate(-28 220 220)">
+            <ellipse cx="220" cy="220" rx="195" ry="96" stroke="url(#ringGrad)" stroke-width="1" stroke-dasharray="4 6" />
+            <ellipse cx="220" cy="220" rx="158" ry="72" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+          </g>
+
+          <!-- Circuit Traces to 6 Nodes -->
+          <g stroke="rgba(255,255,255,0.22)" stroke-width="1.2">
+            <path d="M220 148 V92" />
+            <path d="M220 292 V348" />
+            <path d="M282 184 L330 156" />
+            <path d="M282 256 L330 284" />
+            <path d="M158 184 L110 156" />
+            <path d="M158 256 L110 284" />
+          </g>
+
+          <!-- Center Fingerprint Hub -->
+          <circle cx="220" cy="220" r="72" fill="#0d0d0d" stroke="rgba(255,255,255,0.38)" stroke-width="2" />
+          <circle cx="220" cy="220" r="62" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+          <!-- Fingerprint Arcs -->
+          <g stroke="#e5e5e5" stroke-width="2.4" stroke-linecap="round" fill="none">
+            <path d="M196 232 C196 212 206 198 220 198 C234 198 244 212 244 232" />
+            <path d="M204 242 C204 218 210 206 220 206 C230 206 236 218 236 240" />
+            <path d="M212 248 C212 224 215 215 220 215 C225 215 228 224 228 245" />
+            <path d="M220 223 V250" />
+            <path d="M188 224 C188 202 202 189 220 189 C238 189 252 202 252 224" stroke-opacity="0.65" />
+            <path d="M196 246 C198 252 204 256 210 258" stroke-opacity="0.7" />
+          </g>
+
+          <!-- 6 Satellite Nodes -->
+          <!-- Top: Lock -->
+          <g transform="translate(220, 68)">
+            <circle r="24" fill="#111" stroke="rgba(255,255,255,0.28)" stroke-width="1.3" />
+            <rect x="-7" y="-2" width="14" height="10" rx="2" stroke="#fafafa" stroke-width="1.5" />
+            <path d="M-4 -2 V-6 A4 4 0 0 1 4 -6 V-2" stroke="#fafafa" stroke-width="1.5" />
+          </g>
+          <!-- Top-Right: Chip -->
+          <g transform="translate(352, 144)">
+            <circle r="24" fill="#111" stroke="rgba(255,255,255,0.28)" stroke-width="1.3" />
+            <rect x="-7" y="-7" width="14" height="14" rx="2" stroke="#fafafa" stroke-width="1.5" />
+            <rect x="-3" y="-3" width="6" height="6" fill="#fafafa" fill-opacity="0.7" />
+          </g>
+          <!-- Bottom-Right: Cloud DB -->
+          <g transform="translate(352, 296)">
+            <circle r="24" fill="#111" stroke="rgba(255,255,255,0.28)" stroke-width="1.3" />
+            <ellipse cx="0" cy="-5" rx="8" ry="3.5" stroke="#fafafa" stroke-width="1.4" />
+            <path d="M-8 -5 V5 C-8 7 8 7 8 5 V-5" stroke="#fafafa" stroke-width="1.4" />
+          </g>
+          <!-- Bottom: Globe -->
+          <g transform="translate(220, 372)">
+            <circle r="24" fill="#111" stroke="rgba(255,255,255,0.28)" stroke-width="1.3" />
+            <circle r="9" stroke="#fafafa" stroke-width="1.4" />
+            <ellipse rx="4.2" ry="9" stroke="#fafafa" stroke-width="1.2" />
+            <line x1="-9" y1="0" x2="9" y2="0" stroke="#fafafa" stroke-width="1.2" />
+          </g>
+          <!-- Bottom-Left: Terminal -->
+          <g transform="translate(88, 296)">
+            <circle r="24" fill="#111" stroke="rgba(255,255,255,0.28)" stroke-width="1.3" />
+            <rect x="-9" y="-7" width="18" height="14" rx="2.5" stroke="#fafafa" stroke-width="1.4" />
+            <path d="M-5 -2 L-2 1 L-5 4 M1 4 H5" stroke="#fafafa" stroke-width="1.4" stroke-linecap="round" />
+          </g>
+          <!-- Top-Left: Shield -->
+          <g transform="translate(88, 144)">
+            <circle r="24" fill="#111" stroke="rgba(255,255,255,0.28)" stroke-width="1.3" />
+            <path d="M0 -9 L8 -5 V1 C8 6 4 9 0 11 C-4 9 -8 6 -8 1 V-5 Z" stroke="#fafafa" stroke-width="1.4" />
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features">
+      <div class="featuregrid">
+        <div class="glass feat-card">
+          <div class="feat-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+          </div>
+          <h3>Bulk key generation</h3>
+          <p>Create single or up to 500 unique <code>LIKHON-XXXX-XXXX</code> keys at once, bound to custom subscription tiers with HWID lock and notes.</p>
+        </div>
+
+        <div class="glass feat-card">
+          <div class="feat-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <h3>Expiration &amp; HWID control</h3>
+          <p>Set expiry durations in days or Lifetime access. Reset HWIDs, ban users or keys, blacklist IPs, and track activity via Discord webhooks.</p>
+        </div>
+
+        <div class="glass feat-card">
+          <div class="feat-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+          </div>
+          <h3>Native SDKs &amp; Free Cloud DB</h3>
+          <p>Drop-in Python, C#, and C++ examples backed by FastAPI + SQLAlchemy — run locally on SQLite or deploy 100% free on Render + Neon/Supabase.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SDKs Section -->
+    <section id="sdks">
+      <div class="sec-head">
+        <h2>Drop-in Client SDKs</h2>
+        <p>Zero hosting fees. Connect any desktop app to Likhon Auth in minutes from Dashboard &rarr; Settings &amp; SDK.</p>
+      </div>
+
+      <div class="channel-grid">
+        <a href="/admin#sdk" class="glass channel-card ch-py">
+          <div class="channel-left">
+            <div class="channel-badge" style="background:rgba(100,181,246,0.12); color:#64b5f6; border:1px solid rgba(100,181,246,0.3);">PY</div>
+            <div class="channel-meta">
+              <span>Python Core Logic</span>
+              <strong>auth.py &bull; httpx</strong>
+            </div>
+          </div>
+          <span style="color:var(--muted);">&rarr;</span>
+        </a>
+
+        <a href="/admin#sdk" class="glass channel-card ch-cs">
+          <div class="channel-left">
+            <div class="channel-badge" style="background:rgba(105,240,174,0.12); color:#69f0ae; border:1px solid rgba(105,240,174,0.3);">C#</div>
+            <div class="channel-meta">
+              <span>Managed .NET Framework</span>
+              <strong>Auth.cs &bull; HttpClient</strong>
+            </div>
+          </div>
+          <span style="color:var(--muted);">&rarr;</span>
+        </a>
+
+        <a href="/admin#sdk" class="glass channel-card ch-cpp">
+          <div class="channel-left">
+            <div class="channel-badge" style="background:rgba(245,166,35,0.12); color:#f5a623; border:1px solid rgba(245,166,35,0.3);">C++</div>
+            <div class="channel-meta">
+              <span>Native C++ Framework</span>
+              <strong>auth.h &bull; WinHTTP</strong>
+            </div>
+          </div>
+          <span style="color:var(--muted);">&rarr;</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq">
+      <div class="faq-grid">
+        <h2>Common questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>Where are my apps, keys, and users stored?</summary>
+            <p>Locally, everything is stored in a zero-setup SQLite file (<code>likhon_auth.db</code>). For permanent free cloud hosting, set <code>DATABASE_URL</code> to a free Neon or Supabase PostgreSQL database.</p>
+          </details>
+          <details>
+            <summary>How do I set a Lifetime vs expiring license key?</summary>
+            <p>When creating keys in the Dashboard, set Duration to <code>0</code> for Lifetime access, or enter any number of days (e.g. 7, 30, 365). You can also extend any user's expiry later.</p>
+          </details>
+          <details>
+            <summary>Which client languages are supported?</summary>
+            <p>Any language that can send HTTP JSON requests! Ready-to-copy Python (<code>auth.py</code>), C# (<code>Auth.cs</code>), and C++ (<code>auth.h</code>) snippets pre-filled with your credentials are built right into <strong>Dashboard &rarr; Settings &amp; SDK</strong>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <div class="brand">
+        <span class="brand-main" style="font-size:14px;">LIKHON</span>
+        <span class="brand-div"></span>
+        <span class="brand-sub">AUTH</span>
+      </div>
+      <div>Self-Hosted KeyAuth Alternative &bull; v2.0.0</div>
+      <a href="#overview" class="back-top">Back to top &uarr;</a>
+    </footer>
+  </main>
+
+  <script>
+    // Subtle Mouse Glow
+    const glow = document.getElementById("mouseGlow");
+    window.addEventListener("mousemove", (e) => {
+      glow.style.left = e.clientX + "px";
+      glow.style.top = e.clientY + "px";
+    });
+
+    // Sliding Pill Glider
+    const navLinks = Array.from(document.querySelectorAll(".nav-link"));
+    const glider = document.getElementById("pillGlider");
+
+    function moveGlider(el) {
+      if (!el || !glider) return;
+      glider.style.left = el.offsetLeft + "px";
+      glider.style.width = el.offsetWidth + "px";
+    }
+
+    navLinks.forEach((link) => {
+      link.addEventListener("click", () => {
+        navLinks.forEach((l) => l.classList.remove("active"));
+        link.classList.add("active");
+        moveGlider(link);
+      });
+    });
+
+    window.addEventListener("load", () => moveGlider(document.querySelector(".nav-link.active")));
+    window.addEventListener("resize", () => moveGlider(document.querySelector(".nav-link.active")));
+
+    // Scroll Spy
+    const sections = ["overview", "features", "sdks", "faq"].map(id => document.getElementById(id));
+    window.addEventListener("scroll", () => {
+      const y = window.scrollY + 180;
+      let current = "overview";
+      for (const s of sections) {
+        if (s && s.offsetTop <= y) current = s.id;
+      }
+      const active = navLinks.find(l => l.dataset.sec === current);
+      if (active && !active.classList.contains("active")) {
+        navLinks.forEach(l => l.classList.remove("active"));
+        active.classList.add("active");
+        moveGlider(active);
+      }
+    }, { passive: true });
+  </script>
+</body>
+</html>
