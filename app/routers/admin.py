@@ -581,13 +581,13 @@ def reset_license_hwid(license_id: int, db: Session = Depends(get_db)):
     lic.hwid = None
     lic.ip = None
     lic.used_by = None
-    if lic.status == "used":
-        lic.status = "unused"
-        lic.used_at = None
-        lic.expires_at = None
+    lic.status = "unused"
+    lic.used_at = None
+    lic.expires_at = None
+    lic.ban_reason = None
     db.query(ClientSession).filter(ClientSession.license_id == license_id).delete()
     db.commit()
-    return {"success": True, "message": f"MAC / HWID reset for license '{lic.key}'."}
+    return {"success": True, "message": f"License '{lic.key}' reset to UNUSED."}
 
 
 @router.delete("/licenses/{license_id}", dependencies=[Depends(require_admin)])
@@ -603,21 +603,21 @@ def delete_license(license_id: int, db: Session = Depends(get_db)):
 
 @router.post("/apps/{app_id}/licenses/reset-all", dependencies=[Depends(require_admin)])
 def reset_all_licenses(app_id: int, db: Session = Depends(get_db)):
-    """Reset MAC / HWID on all licenses for an application."""
+    """Reset MAC / HWID and status back to unused on all licenses for an application."""
     licenses = db.query(License).filter(License.app_id == app_id).all()
     count = 0
     for lic in licenses:
         lic.hwid = None
         lic.ip = None
         lic.used_by = None
-        if lic.status == "used":
-            lic.status = "unused"
-            lic.used_at = None
-            lic.expires_at = None
+        lic.status = "unused"
+        lic.used_at = None
+        lic.expires_at = None
+        lic.ban_reason = None
         count += 1
     db.query(ClientSession).filter(ClientSession.app_id == app_id).delete()
     db.commit()
-    return {"success": True, "message": f"Reset MAC / HWID for {count} license(s)."}
+    return {"success": True, "message": f"Reset {count} license(s) back to UNUSED."}
 
 
 @router.delete("/apps/{app_id}/licenses/delete-all", dependencies=[Depends(require_admin)])

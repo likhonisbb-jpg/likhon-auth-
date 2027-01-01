@@ -1425,12 +1425,12 @@
       try {
         const item = cachedLicenses.find(l => l.id === id);
         if (item) {
-          item.hwid = null; item.used_by = null;
-          if (item.status === "used") item.status = "unused";
+          item.hwid = null; item.used_by = null; item.ban_reason = null;
+          item.status = "unused";
           updateLicenseStatsUI(); renderLicenses();
         }
         await api(`/api/admin/licenses/${id}/reset-hwid`, { method: "POST" });
-        toast("License MAC / HWID reset.");
+        toast("License reset to UNUSED.");
       } catch (err) { toast(err.message, true); await loadLicenses(); }
     }
     async function deleteLicense(id) {
@@ -1446,7 +1446,7 @@
       if (!currentAppId) return;
       try {
         if (!(await askConfirm("Reset All Licenses", "Reset MAC / HWID for every license in this app?"))) return;
-        cachedLicenses.forEach(l => { l.hwid = null; l.used_by = null; if (l.status === "used") l.status = "unused"; });
+        cachedLicenses.forEach(l => { l.hwid = null; l.used_by = null; l.ban_reason = null; l.status = "unused"; });
         updateLicenseStatsUI(); renderLicenses();
         const data = await api(`/api/admin/apps/${currentAppId}/licenses/reset-all`, { method: "POST" });
         toast(data.message);
